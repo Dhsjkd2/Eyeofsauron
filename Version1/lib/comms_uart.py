@@ -1,0 +1,230 @@
+import serial
+import asyncio
+import threading
+import camera_data_pb2 as cam_data
+from dataclasses import dataclass
+from enum import Enum, auto
+
+# the code needs to be non-blocking hence the async
+
+#UNDERCARRIAGE_PORT = '/dev/ttyUSB0' # temporary, only for testing
+UNDERCARRIAGE_PORT = 'COM10'
+
+class MessageType(Enum):
+    UNDERCARRIAGE_CMD = auto()
+    UNDERCARRIAGE_INFO = auto()
+
+class UARTChannel:
+    def __init__(self, baud:int, commport:str, par=None):
+        self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05)
+        self.tx_queue = asyncio.Queue(maxsize=10) # added for thread safety
+        self.rx_data = None
+        self.crc_table = [0x00,0x97,0xB9,0x2E,0xE5,0x72,0x5C,0xCB,
+            0x5D,0xCA,0xE4,0x73,0xB8,0x2F,0x01,0x96,
+            0xBA,0x2D,0x03,0x94,0x5F,0xC8,0xE6,0x71,
+            0xE7,0x70,0x5E,0xC9,0x02,0x95,0xBB,0x2C,
+            0xE3,0x74,0x5A,0xCD,0x06,0x91,0xBF,0x28,
+            0xBE,0x29,0x07,0x90,0x5B,0xCC,0xE2,0x75,
+            0x59,0xCE,0xE0,0x77,0xBC,0x2B,0x05,0x92,
+            0x04,0x93,0xBD,0x2A,0xE1,0x76,0x58,0xCF,
+            0x51,0xC6,0xE8,0x7F,0xB4,0x23,0x0D,0x9A,
+            0x0C,0x9B,0xB5,0x22,0xE9,0x7E,0x50,0xC7,
+            0xEB,0x7C,0x52,0xC5,0x0E,0x99,0xB7,0x20,
+            0xB6,0x21,0x0F,0x98,0x53,0xC4,0xEA,0x7D,
+            0xB2,0x25,0x0B,0x9C,0x57,0xC0,0xEE,0x79,
+            0xEF,0x78,0x56,0xC1,0x0A,0x9D,0xB3,0x24,
+            0x08,0x9F,0xB1,0x26,0xED,0x7A,0x54,0xC3,
+            0x55,0xC2,0xEC,0x7B,0xB0,0x27,0x09,0x9E,
+            0xA2,0x35,0x1B,0x8C,0x47,0xD0,0xFE,0x69,
+            0xFF,0x68,0x46,0xD1,0x1A,0x8D,0xA3,0x34,
+            0x18,0x8F,0xA1,0x36,0xFD,0x6A,0x44,0xD3,
+            0x45,0xD2,0xFC,0x6B,0xA0,0x37,0x19,0x8E,
+            0x41,0xD6,0xF8,0x6F,0xA4,0x33,0x1D,0x8A,
+            0x1C,0x8B,0xA5,0x32,0xF9,0x6E,0x40,0xD7,
+            0xFB,0x6C,0x42,0xD5,0x1E,0x89,0xA7,0x30,
+            0xA6,0x31,0x1F,0x88,0x43,0xD4,0xFA,0x6D,
+            0xF3,0x64,0x4A,0xDD,0x16,0x81,0xAF,0x38,
+            0xAE,0x39,0x17,0x80,0x4B,0xDC,0xF2,0x65,
+            0x49,0xDE,0xF0,0x67,0xAC,0x3B,0x15,0x82,
+            0x14,0x83,0xAD,0x3A,0xF1,0x66,0x48,0xDF,
+            0x10,0x87,0xA9,0x3E,0xF5,0x62,0x4C,0xDB,
+            0x4D,0xDA,0xF4,0x63,0xA8,0x3F,0x11,0x86,
+            0xAA,0x3D,0x13,0x84,0x4F,0xD8,0xF6,0x61,
+            0xF7,0x60,0x4E,0xD9,0x12,0x85,0xAB,0x3C]
+
+    def get_crc(self, crc: int, msg:bytes) -> bytes:
+        # based off the one used on the esp32
+        # maybe convert the message input to bytes?
+        for byte in msg:
+            crc ^= byte
+            crc = self.crc_table[crc & 0xFF]
+        return crc
+
+    async def uart_comms_write(self, data: bytes=None, delay: int=0):
+        # assumes the data has already been encoded with PB
+        # before it actually writes, need to recieve a ready byte from the ESP32
+        # this way we don't need the silly CTS/RTS pins
+        while True:
+            try:
+                data = await self.tx_queue.get()
+            except asyncio.QueueEmpty:
+                continue
+            
+            if(self.comm_port.is_open == False):
+                print("Serial port not open...")
+                continue # return an error if the port isn't open
+            #asyncio.await_for_ms(self.uart_comms_read(1), 100)
+            await asyncio.sleep(delay)
+            try:
+                print(f"Sending data! Data: {data.hex()}")
+                self.comm_port.write(data)
+                self.comm_port.flush() # need to flush the TX FIFO to ensure the data has actually been sent by the system API
+            except:
+                # flush the FIFO if any issues occur
+                self.comm_port.reset_output_buffer()
+                print("UART TX issue. Reseting TX buffer")
+
+    async def uart_write_test(self):
+        if(self.comm_port.is_open == False):
+            ...
+        try:
+            await self.comm_port.write(self.tx_queue.get())
+            self.comm_port.flush()
+        except:
+            self.comm_port.reset_output_buffer()
+
+    async def uart_comms_read(self):
+        if(self.comm_port.is_open == False):
+            print("Serial port not open...")
+            return # return an error if the port isn't open
+        try:
+            while True:
+                start_byte = self.comm_port.read(1)
+                if start_byte != b'\xAA':
+                    continue
+                else:
+                    break
+            pb_len_raw = self.comm_port.read(1)
+            if len(pb_len_raw) != 1:
+                raise IOError("Failed to read pb length")
+            pb_len = pb_len_raw[0]
+
+            data = self.comm_port.read(pb_len)
+            checksum = self.comm_port.read(1)
+            calculated_checksum = self.get_crc(0, data)
+            if(checksum != calculated_checksum):
+                raise ValueError(f"Checksum mismatch. Calculated: {calculated_checksum}. Got: {checksum}")
+            msg = cam_data.UndercarriageInfo()
+            msg.ParseFromString(data)
+            self.rx_data = msg # assign data
+        except:
+            # flush the FIFO if any issues occur
+            self.comm_port.reset_input_buffer()
+            print("Error reading data...")
+            
+
+    async def set_comms_data(self, msg_type, **kwargs):
+        # Serialise the data to string and package the message packet to the undercarriage
+        # Packet format: [start byte][len][PB data][checksum][end byte]
+        # the start byte is 0xAA
+        # the end byte is '\n' = 0x0A
+        if msg_type == MessageType.UNDERCARRIAGE_CMD:
+            msg = cam_data.UndercarriageCMD()
+        elif msg_type == MessageType.UNDERCARRIAGE_INFO:
+            msg = cam_data.UndercarriageInfo()
+        else:
+            raise ValueError(f"Unsupported message type: {msg_type}")
+
+        default_field_values = {
+            'desired_colour': b'\xFF\xFF\xFF\xFF',
+            'move_dir': 0.0,
+            'move_pwr': 0.0,
+            'x_comp': 0.0,
+            'y_comp': 0.0,
+            'control': False,
+            'running': False,
+            'desired_threshold': -1.0,
+        }
+        combined_fields = {**default_field_values, **kwargs}
+
+        for field_name, val in combined_fields.items():
+            if not hasattr(msg, field_name):
+                raise ValueError(f"Message {msg_type} has no field '{field_name}'")
+
+            field_desc = msg.DESCRIPTOR.fields_by_name[field_name]
+
+            # Convert bytes to int if needed
+            if field_desc.type in (
+                field_desc.TYPE_INT32,
+                field_desc.TYPE_INT64,
+                field_desc.TYPE_UINT32,
+                field_desc.TYPE_UINT64,
+            ) and isinstance(val, (bytes, bytearray)):
+                val = int.from_bytes(val, byteorder="little")
+
+            setattr(msg, field_name, val)
+
+        serialised = msg.SerializeToString()
+        checksum = self.get_crc(0, serialised)
+        packet = (
+            b"\xAA"
+            + len(serialised).to_bytes(1, "little")
+            + serialised
+            + checksum.to_bytes(1, "little")
+            + b"\n"
+        )
+        await self.tx_queue.put(packet)
+    
+    def close_comms(self):
+        # need to call this
+        self.comm_port.close()
+    
+    async def camera_task(self):
+        try:
+            while True:
+                try:
+                    # write
+                    data = self.tx_queue.get_nowait()
+                    if(self.comm_port.is_open()):
+                        self.comm_port.write(data)
+                        self.comm_port.flush()
+                    else:
+                        print("Serial port not yet opened")
+                    # read
+                    if self.comm_port.in_waiting > 0:
+                        await self.uart_comms_read()
+                except asyncio.QueueEmpty:
+                    ...
+        except Exception as e:
+            print(f"Error: {e}")
+            self.comm_port.reset_input_buffer()
+            self.comm_port.reset_output_buffer()
+
+async def test_task(comms_port:UARTChannel):
+    for i in range(10):
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=90.0, move_pwr=1.0, x_comp=1.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
+        await asyncio.sleep(0.1)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=180.0, move_pwr=1.0, x_comp=0.0, y_comp = -1.0, control=True, running=True, desired_threshold=-1.0)
+        await asyncio.sleep(0.1)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=270.0, move_pwr=1.0, x_comp=1.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
+        await asyncio.sleep(0.1)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=0.0, move_pwr=1.0, x_comp=0.0, y_comp = 1.0, control=True, running=True, desired_threshold=-1.0)
+        await asyncio.sleep(0.1)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=-1.0, move_pwr=0.0, x_comp=0.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
+        await asyncio.sleep(0.1)
+    
+async def main():
+    comm_port = UARTChannel(baud=115200, commport=UNDERCARRIAGE_PORT)
+    await asyncio.gather(
+        comm_port.uart_comms_write(),
+        test_task(comm_port)
+    )
+
+
+
+
+if __name__ == '__main__':
+    
+    print("Running the Comms UART test code...")
+    asyncio.run(main())
+
