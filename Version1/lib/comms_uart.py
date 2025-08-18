@@ -1,14 +1,14 @@
 import serial
 import asyncio
 import threading
-import camera_data_pb2 as cam_data
+import lib.camera_data_pb2 as cam_data
 from dataclasses import dataclass
 from enum import Enum, auto
 
 # the code needs to be non-blocking hence the async
 
 #UNDERCARRIAGE_PORT = '/dev/ttyUSB0' # temporary, only for testing
-UNDERCARRIAGE_PORT = 'COM10'
+UNDERCARRIAGE_PORT = '/dev/ttyUSB0'
 
 class MessageType(Enum):
     UNDERCARRIAGE_CMD = auto()
@@ -150,7 +150,6 @@ class UARTChannel:
         for field_name, val in combined_fields.items():
             if not hasattr(msg, field_name):
                 raise ValueError(f"Message {msg_type} has no field '{field_name}'")
-
             field_desc = msg.DESCRIPTOR.fields_by_name[field_name]
 
             # Convert bytes to int if needed
@@ -161,7 +160,7 @@ class UARTChannel:
                 field_desc.TYPE_UINT64,
             ) and isinstance(val, (bytes, bytearray)):
                 val = int.from_bytes(val, byteorder="little")
-
+            #print(f"field name: {field_name}, val: {val}")
             setattr(msg, field_name, val)
 
         serialised = msg.SerializeToString()
@@ -173,8 +172,12 @@ class UARTChannel:
             + checksum.to_bytes(1, "little")
             + b"\n"
         )
-        await self.tx_queue.put(packet)
-    
+        print(packet)
+        try:
+            self.tx_queue.put_nowait(packet)
+        except asyncio.QueueFull:
+            pass
+        print("a")
     def close_comms(self):
         # need to call this
         self.comm_port.close()

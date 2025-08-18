@@ -2,7 +2,7 @@ import numpy as np
 import asyncio
 import cv2
 import threading
-from streaming import StreamingHandler, StreamingOutput, StreamingServer
+from lib.streaming import StreamingHandler, StreamingOutput, StreamingServer
 from picamera2 import Picamera2
 from picamera2.encoders import JpegEncoder
 from picamera2.outputs import FileOutput
@@ -21,9 +21,9 @@ class CameraManager:
 
         # You can also set camera controls here if needed
         self.picam2.set_controls({
-            "AfMode": 0, "LensPosition": 16,
-            "AeEnable": False, "ExposureTime": 30000, "AnalogueGain": 3.2,
-            "Contrast": 1, "Saturation": 1, "Sharpness": 1
+            "AfMode": 0, "LensPosition": 14,
+            "AeEnable": False, "ExposureTime": 7500, "AnalogueGain": 3,
+            "Contrast": 1, "Saturation": 1.5, "Sharpness": 1
         })
         self.server = None
         self.kernel = np.ones((5, 5), np.uint8)
