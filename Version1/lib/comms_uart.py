@@ -8,7 +8,7 @@ from enum import Enum, auto
 # the code needs to be non-blocking hence the async
 
 #UNDERCARRIAGE_PORT = '/dev/ttyUSB0' # temporary, only for testing
-UNDERCARRIAGE_PORT = 'COM10'
+UNDERCARRIAGE_PORT = 'COM6'
 
 class MessageType(Enum):
     UNDERCARRIAGE_CMD = auto()
@@ -202,15 +202,15 @@ class UARTChannel:
 
 async def test_task(comms_port:UARTChannel):
     for i in range(10):
-        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=90.0, move_pwr=1.0, x_comp=1.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=90.0, move_pwr=0.2, x_comp=1.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
         await asyncio.sleep(0.1)
-        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=180.0, move_pwr=1.0, x_comp=0.0, y_comp = -1.0, control=True, running=True, desired_threshold=-1.0)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=180.0, move_pwr=0.2, x_comp=0.0, y_comp = -1.0, control=True, running=True, desired_threshold=-1.0)
         await asyncio.sleep(0.1)
-        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=270.0, move_pwr=1.0, x_comp=1.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=270.0, move_pwr=0.2, x_comp=1.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
         await asyncio.sleep(0.1)
-        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=0.0, move_pwr=1.0, x_comp=0.0, y_comp = 1.0, control=True, running=True, desired_threshold=-1.0)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=0.0, move_pwr=0.2, x_comp=0.0, y_comp = 1.0, control=True, running=True, desired_threshold=-1.0)
         await asyncio.sleep(0.1)
-        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=-1.0, move_pwr=0.0, x_comp=0.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
+        await comms_port.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=-1.0, move_pwr=0.2, x_comp=0.0, y_comp = 0.0, control=True, running=True, desired_threshold=-1.0)
         await asyncio.sleep(0.1)
     
 async def main():
