@@ -1,24 +1,6 @@
 syntax = "proto3";
 
-// taken from the one on the Pi
-/*
-message CameraData {
-    bool found = 1;
-    // direction for the current robot and the other robot
-    int32 direction_current = 2;
-    int32 direction_other = 3;
-    // distance for current and other robot
-    int32 distance_current = 4;
-    int32 distance_other = 5;
-    // predicted ball velocity relative to field
-    int32 velocity = 6;
-    // the four corners of the bounding box
-    int32 bbox_xl = 7;
-    int32 bbox_xh = 8;
-    int32 bbox_yl = 9;
-    int32 bbox_yh = 10;
-}
-*/
+
 
 message UndercarriageCMD {
     // colour to set 

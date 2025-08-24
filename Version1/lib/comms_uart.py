@@ -123,61 +123,69 @@ class UARTChannel:
             print("Error reading data...")
             
 
-    async def set_comms_data(self, msg_type, **kwargs):
-        # Serialise the data to string and package the message packet to the undercarriage
-        # Packet format: [start byte][len][PB data][checksum][end byte]
-        # the start byte is 0xAA
-        # the end byte is '\n' = 0x0A
-        if msg_type == MessageType.UNDERCARRIAGE_CMD:
-            msg = cam_data.UndercarriageCMD()
-        elif msg_type == MessageType.UNDERCARRIAGE_INFO:
-            msg = cam_data.UndercarriageInfo()
+    async def set_comms_data(self, msg_type, msg=None, **kwargs):
+        """
+        Build & enqueue a framed packet:
+        [0xAA][len][protobuf payload][crc8]['\n'].
+
+        Accepts either:
+        - msg=cam_data.UndercarriageCMD / UndercarriageInfo (prebuilt), and/or
+        - individual kwargs to set/override fields.
+        """
+        # 1) Create or validate message object
+        if msg is None:
+            if msg_type == MessageType.UNDERCARRIAGE_CMD:
+                msg = cam_data.UndercarriageCMD()
+                defaults = {
+                    "desired_colour": 0xFFFFFFFF,  # int or bytes accepted
+                    "move_dir": 0.0,
+                    "move_pwr": 0.0,
+                    "x_comp": 0.0,
+                    "y_comp": 0.0,
+                    "control": False,
+                    "running": False,
+                    "desired_threshold": -1.0,
+                }
+            elif msg_type == MessageType.UNDERCARRIAGE_INFO:
+                msg = cam_data.UndercarriageInfo()
+                defaults = {}  # no defaults needed
+            else:
+                raise ValueError(f"Unsupported message type: {msg_type}")
+            combined = {**defaults, **kwargs}
         else:
-            raise ValueError(f"Unsupported message type: {msg_type}")
+            # Validate provided msg type
+            if msg_type == MessageType.UNDERCARRIAGE_CMD and not isinstance(msg, cam_data.UndercarriageCMD):
+                raise TypeError("msg must be UndercarriageCMD for UNDERCARRIAGE_CMD")
+            if msg_type == MessageType.UNDERCARRIAGE_INFO and not isinstance(msg, cam_data.UndercarriageInfo):
+                raise TypeError("msg must be UndercarriageInfo for UNDERCARRIAGE_INFO")
+            combined = kwargs  # kwargs (if any) override fields on the provided message
 
-        default_field_values = {
-            'desired_colour': b'\xFF\xFF\xFF\xFF',
-            'move_dir': 0.0,
-            'move_pwr': 0.0,
-            'x_comp': 0.0,
-            'y_comp': 0.0,
-            'control': False,
-            'running': False,
-            'desired_threshold': -1.0,
-        }
-        combined_fields = {**default_field_values, **kwargs}
-
-        for field_name, val in combined_fields.items():
+        # 2) Apply fields (with bytes→int conversion for uints)
+        for field_name, val in combined.items():
             if not hasattr(msg, field_name):
                 raise ValueError(f"Message {msg_type} has no field '{field_name}'")
-            field_desc = msg.DESCRIPTOR.fields_by_name[field_name]
 
-            # Convert bytes to int if needed
-            if field_desc.type in (
-                field_desc.TYPE_INT32,
-                field_desc.TYPE_INT64,
-                field_desc.TYPE_UINT32,
-                field_desc.TYPE_UINT64,
+            fdesc = msg.DESCRIPTOR.fields_by_name[field_name]
+            if fdesc.type in (
+                fdesc.TYPE_INT32, fdesc.TYPE_INT64, fdesc.TYPE_UINT32, fdesc.TYPE_UINT64
             ) and isinstance(val, (bytes, bytearray)):
                 val = int.from_bytes(val, byteorder="little")
-            #print(f"field name: {field_name}, val: {val}")
+
             setattr(msg, field_name, val)
 
-        serialised = msg.SerializeToString()
-        checksum = self.get_crc(0, serialised)
-        packet = (
-            b"\xAA"
-            + len(serialised).to_bytes(1, "little")
-            + serialised
-            + checksum.to_bytes(1, "little")
-            + b"\n"
-        )
-        print(packet)
+        payload = msg.SerializeToString()
+        if len(payload) > 255:
+            raise ValueError(f"Payload too large for 1-byte length: {len(payload)} bytes")
+
+        crc = self.get_crc(0, payload)
+        packet = b"\xAA" + bytes([len(payload)]) + payload + bytes([crc]) + b"\n"
+
         try:
             self.tx_queue.put_nowait(packet)
         except asyncio.QueueFull:
+            # Drop to preserve low latency
             pass
-        print("a")
+
     def close_comms(self):
         # need to call this
         self.comm_port.close()

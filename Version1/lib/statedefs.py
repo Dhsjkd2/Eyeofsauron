@@ -19,18 +19,23 @@ Input data format:
 """
 
 def ensure_config(ctx: Dict[str: Any]) ->Dict[str: Any]:
-    """Checks the input for the state contains valid data, if not, sets some defaults"""
+    """Checks the input for the state for config values, if not, sets some defaults"""
     cfg = ctx.setdefault("cfg", {})
-    cfg.setdefault()
+    cfg.setdefault("home_goal", "yellow")
+    cfg.setdefault("defence_range", 100)
+    cfg.setdefault("orbit_range", 200)
+    cfg.setdefault("orbit_offset", 45.0)
+    cfg.setdefault("line_avoidance_aggression", 0.1)
     return cfg
 
 # States general
 
 class NeutralState(State):
     """Return to the nearest neutral point and just wait"""
-    def enter(self, ctx, **data) -> None: ...
-    def exit(self, ctx) -> None: ...
-    def update(self, ctx, **data) -> Optional[Transition]: ...
+    def enter(self, ctx, **data) -> None: return None
+    def exit(self, ctx) -> None: return None
+    def update(self, ctx, **data) -> Optional[Transition]: 
+        return None
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True
 
