@@ -1,5 +1,7 @@
-from typing import Optional
+from typing import Any, Dict, Optional
 from state import State, Transition, DataStruct, GoalData, RobotPos
+
+# Helper stuff
 
 """
 Input data format:
@@ -16,6 +18,12 @@ Input data format:
 }
 """
 
+def ensure_config(ctx: Dict[str: Any]) ->Dict[str: Any]:
+    """Checks the input for the state contains valid data, if not, sets some defaults"""
+    cfg = ctx.setdefault("cfg", {})
+    cfg.setdefault()
+    return cfg
+
 # States general
 
 class NeutralState(State):
@@ -23,8 +31,8 @@ class NeutralState(State):
     def enter(self, ctx, **data) -> None: ...
     def exit(self, ctx) -> None: ...
     def update(self, ctx, **data) -> Optional[Transition]: ...
-    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
-    def guard(self, ctx, target: type[State], **data) -> bool: ...
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
+    def guard(self, ctx, target: type[State], **data) -> bool: return True
 
 # States attack
 
