@@ -1,1 +1,118 @@
+from __future__ import annotations
+from collections import deque
+from dataclasses import dataclass
+from time import time
+from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
+
+from state import State, Transition
+
+@dataclass
+class StateHistory:
+    state_name: str
+    data: Dict[str: Any] | None
+
+class StateMachine:
+    """
+    Lightweight FSM implementation
+    - ctx: shared mutable dict for state data
+    - history: bounded deque of recent states (name + data)
+    - 
+    """
+    def __init__(self, initial: Type["State"], *, ctx: Optional[Dict[str: Any]] = None, history_len: int=10) -> None:
+        self.ctx: Dict[str, Any] = ctx or {}
+        self.history: Deque[StateHistory] = deque(maxlen=history_len)
+        self._state: State = initial()
+        self._record_history(self._state.__class__.__name__, None)
+        self._state.enter(self.ctx)
+        
+    @property
+    def state(self) -> State:
+        return self._state
+
+    # ---- Private/Internal API ----
+
+    def _record_history(self, name: str, data: Dict[str: Any] | None) -> None:
+        self.history.append(state_name=name, data=data)
+
+    def _transition(self, trans: Transition) -> None:
+        if trans.target is None:
+            return
+        target_cls = trans.target
+        data = trans.data or {}
+
+        if not self._state.guard(self.ctx, target_cls, **data):
+            return
+        
+        self._state.exit(self.ctx)
+        self._state = target_cls()
+        self._record_history(self._state.__class__.__name__, data)
+        self._state.enter(self.ctx, **data)
+
+
+    # ---- Public API ----
+    def dispatch(self, event: str, **data: Any) -> None:
+        """
+        Inserts an external event into the FSM. If the handler returns a Transition,
+        perform it (with guard function)
+        """    
+        trans = self._state.on_event(self.ctx, event, **data)
+        if isinstance(trans, Transition):
+            self._transition(trans)
+
+    def update(self, **data: Any) -> None:
+        """Updates the current state, may return a transition"""
+        trans = self._state.update(self.ctx, **data)
+        if isinstance(trans, Transition):
+            self._transition(trans)
+    
+    def last_state(self, x: int = 0) -> List[str]:
+        """Returns the names of the last x states (most recent)"""
+        return [h.state_name for h in list(self.history)[-x:]]
+    
+    def jump(self, target: Type["State"], **data: Any) -> None:
+        """Forces a transition (still uses guard function)"""
+        self._transition(Transition(target=target, data=data))
+
+    def revert(self, steps: int = 1, *, use_guard: bool = False, reenter_data: bool = True) -> bool:
+        """
+        Jumps back 'steps' states in history.
+        - use_guard=False: bypass guard function check
+        - reenter_data=True: calls target.enter() with the original data
+        Returns True on success, False if not enough history or guard blocks
+        """
+        if steps < 1:
+            return False
+        if len(self.history) <= steps:
+            return False
+        
+        try:
+            self._state.exit(self.ctx)
+        except Exception:
+            pass
+
+        items = list(self.history)
+        target_entry = items[-1 - steps]
+
+        data = target_entry.data or {}
+        if use_guard and not self._state.guard(self.ctx, target_entry.state_cls, **data):
+            return False
+        
+        for _ in range(steps):
+            self.history.pop()
+
+        self._state = target_entry.state_cls()
+        if reenter_data:
+            self._state.enter(self.ctx, **data)
+        else: 
+            self._state.enter(self.ctx)
+        # Note: do NOT append to history (we are reverting)
+        return True
+    
+    def revert_to(self, target: Union[str, Type[State]], *, use_guard: bool = False, reenter_data: bool = True, from_latest: bool = True) -> bool:
+        """
+        Revert directly to the last occurrence of "target" (name or class)
+        If from_latest=False, goes to the earliest occurrence in history
+        Note: Not yet implemented
+        """
+        ...
 

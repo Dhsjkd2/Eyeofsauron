@@ -8,7 +8,7 @@ from enum import Enum, auto
 # the code needs to be non-blocking hence the async
 
 #UNDERCARRIAGE_PORT = '/dev/ttyUSB0' # temporary, only for testing
-UNDERCARRIAGE_PORT = 'COM10'
+UNDERCARRIAGE_PORT = 'COM6'
 
 class MessageType(Enum):
     UNDERCARRIAGE_CMD = auto()

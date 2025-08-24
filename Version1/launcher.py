@@ -31,7 +31,8 @@ async def main():
 
     setup_trial = 5
     current_commport = None
-    ball_tracker = None
+    ball_tracker = BallTracker()
+    await ball_tracker.start_detect()
     # try setting the code up 5 times
     # if fail, panic
     while(setup_trial > 0):

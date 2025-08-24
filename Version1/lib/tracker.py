@@ -21,8 +21,10 @@ class BallTracker:
         self.camera = CameraManager(self.IMG_SIZE)
         self.camera.set_cam_callback(self.process_frame)
         self.center = self.camera.center
-
-
+        try:
+            cv2.setNumThreads(2)  # small frames: fewer threads often wins
+        except Exception:
+            pass
         self.lock = threading.Lock()  # For thread-safe data access
         # Vision output values
         self.balldir= None
