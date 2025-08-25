@@ -64,24 +64,38 @@ class Transition:
 class State:
 
   def enter(self, ctx: Dict[str: Any], **data: Any) -> None:
-    """Called when the FSM enters this state"""   
+    """
+    Called when the FSM enters this state.
+    Initialise anything such as timers, counters, variables, etc.
+    """   
     ...
   
   def exit(self, ctx: Dict[str: Any]) -> None:
-    """Called when the FSM exits this state"""
+    """
+    Called when the FSM exits this state.
+    Optional cleanup.
+    """
     ...
   
   def update(self, ctx: Dict[str: Any], **data: Any) -> Optional[Transition]:
     """
-    Called periodically (e.g., every frame / loop)
-    May return a transition
+    Called periodically (e.g., every frame / loop), you can pass new arguments/cfg into the state.
+    May return a transition.
     """
     return None
 
   def on_event(self, ctx: Dict[str: Any], event: str, **data: Any) -> Optional[Transition]:
+    """
+    Event handler (Can be used to abruptly change).
+    If not used, just return None.
+    """
     ...
 
   def guard(self, ctx: Dict[str: Any], target: Type["State"], **data: Any) -> bool:
+    """
+    Called when the FSM attempts to exit, ensure that the FSM doesn't exit a prolonged state (e.g. ball hiding).
+    If unused, just return true.
+    """
     ...
 
   def __str__(self) -> str:

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from lib.comms_uart import UARTChannel, MessageType
 from lib.tracker import BallTracker
+from lib.statemachine import StateMachine
+from lib.statedefs import NeutralState
 
 
 import cv2
@@ -27,6 +29,7 @@ def user_input_handler():
 
 
 async def main():
+    """ ---- SETUP ---- """
     global robot_state
 
     setup_trial = 5
@@ -56,7 +59,11 @@ async def main():
     ball_tracker_task = asyncio.create_task(ball_tracker.start_detect())
     camera_task = asyncio.create_task(current_commport.camera_task())
     uart_task = asyncio.create_task(current_commport.uart_comms_write())
+
+    # create FSM and check whether to start in attack or defense mode
     
+    
+    """ ---- MAIN LOOP ----"""
     while True:
         # logic here
     

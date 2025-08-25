@@ -125,66 +125,55 @@ class UARTChannel:
 
     async def set_comms_data(self, msg_type, msg=None, **kwargs):
         """
-        Build & enqueue a framed packet:
-        [0xAA][len][protobuf payload][crc8]['\n'].
-
-        Accepts either:
-        - msg=cam_data.UndercarriageCMD / UndercarriageInfo (prebuilt), and/or
-        - individual kwargs to set/override fields.
+        Frame: [0xAA][len][payload][crc8]['\n'].
+        Accepts:
+        - msg=cam_data.UndercarriageCMD / UndercarriageInfo, and/or
+        - kwargs to set/override fields.
         """
-        # 1) Create or validate message object
         if msg is None:
             if msg_type == MessageType.UNDERCARRIAGE_CMD:
                 msg = cam_data.UndercarriageCMD()
                 defaults = {
-                    "desired_colour": 0xFFFFFFFF,  # int or bytes accepted
-                    "move_dir": 0.0,
-                    "move_pwr": 0.0,
-                    "x_comp": 0.0,
-                    "y_comp": 0.0,
-                    "control": False,
-                    "running": False,
+                    "desired_colour": 0xFFFFFFFF,
+                    "move_dir": 0.0, "move_pwr": 0.0,
+                    "x_comp": 0.0, "y_comp": 0.0,
+                    "control": False, "running": False,
                     "desired_threshold": -1.0,
                 }
             elif msg_type == MessageType.UNDERCARRIAGE_INFO:
                 msg = cam_data.UndercarriageInfo()
-                defaults = {}  # no defaults needed
+                defaults = {}
             else:
                 raise ValueError(f"Unsupported message type: {msg_type}")
-            combined = {**defaults, **kwargs}
+            fields = {**defaults, **kwargs}
         else:
-            # Validate provided msg type
             if msg_type == MessageType.UNDERCARRIAGE_CMD and not isinstance(msg, cam_data.UndercarriageCMD):
                 raise TypeError("msg must be UndercarriageCMD for UNDERCARRIAGE_CMD")
             if msg_type == MessageType.UNDERCARRIAGE_INFO and not isinstance(msg, cam_data.UndercarriageInfo):
                 raise TypeError("msg must be UndercarriageInfo for UNDERCARRIAGE_INFO")
-            combined = kwargs  # kwargs (if any) override fields on the provided message
+            fields = kwargs
 
-        # 2) Apply fields (with bytes→int conversion for uints)
-        for field_name, val in combined.items():
-            if not hasattr(msg, field_name):
-                raise ValueError(f"Message {msg_type} has no field '{field_name}'")
-
-            fdesc = msg.DESCRIPTOR.fields_by_name[field_name]
-            if fdesc.type in (
-                fdesc.TYPE_INT32, fdesc.TYPE_INT64, fdesc.TYPE_UINT32, fdesc.TYPE_UINT64
-            ) and isinstance(val, (bytes, bytearray)):
-                val = int.from_bytes(val, byteorder="little")
-
-            setattr(msg, field_name, val)
+        # Apply fields (convert bytes→int for uints)
+        for name, val in fields.items():
+            if not hasattr(msg, name):
+                raise ValueError(f"Message {msg_type} has no field '{name}'")
+            fdesc = msg.DESCRIPTOR.fields_by_name[name]
+            if fdesc.type in (fdesc.TYPE_INT32, fdesc.TYPE_INT64, fdesc.TYPE_UINT32, fdesc.TYPE_UINT64) and isinstance(val, (bytes, bytearray)):
+                val = int.from_bytes(val, "little")
+            setattr(msg, name, val)
 
         payload = msg.SerializeToString()
         if len(payload) > 255:
-            raise ValueError(f"Payload too large for 1-byte length: {len(payload)} bytes")
+            raise ValueError(f"Payload too large for 1-byte length: {len(payload)}")
 
-        crc = self.get_crc(0, payload)
+        crc = self.get_crc(0, payload)  # your CRC-8 already returns 0..255
         packet = b"\xAA" + bytes([len(payload)]) + payload + bytes([crc]) + b"\n"
 
         try:
             self.tx_queue.put_nowait(packet)
         except asyncio.QueueFull:
-            # Drop to preserve low latency
             pass
+
 
     def close_comms(self):
         # need to call this
