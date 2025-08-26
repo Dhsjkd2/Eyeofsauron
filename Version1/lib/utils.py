@@ -1,5 +1,7 @@
 import cv2
+import asyncio
 import numpy as np
+from typing import Callable, Optional
 
 def get_mask(hsv, lower, upper):
     lower = np.array(lower, dtype=np.uint8)
@@ -26,3 +28,43 @@ def filter_contours(contours, min_area, circle_threshold=None):
             if circularity < circle_threshold:
                 continue
         yield cnt
+
+class RobotTimer:
+    def __init__(self, time: float, callback: Callable, auto_reload: bool = False):
+        self.timeout = time
+        self.callback_function = callback
+        self.auto_reload = auto_reload
+        self._task: Optional[asyncio.Task] = None
+        self._running = False
+    
+    async def _runner(self):
+        try:
+            while self._running:
+                await asyncio.sleep(self.timeout)
+                res = self.callback()
+                if asyncio.iscoroutine(res):
+                    await res
+                if not self.auto_reload:
+                    break
+        except asyncio.CancelledError:
+            pass
+    
+    def start(self):
+        if self._running:
+            return
+        self._running = True
+        self._task = asyncio.create_task(self._runner)
+
+    def stop(self):
+        self._running = False
+        if self._task and not self._task.done():
+            self._task.cancel()
+
+    def reset(self):
+        self.stop()
+        self.start()
+
+    def change_tiemout(self, time: float):
+        self.timeout = time
+        if self._running:
+            self.reset()
