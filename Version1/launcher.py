@@ -51,7 +51,7 @@ async def main():
 
         '''Setup global data structs + FSM + ball tracker'''
         current_robot_data = DataStruct()
-        fsm = StateMachine(initial=NeutralState, output_struct=current_robot_data)
+        fsm = StateMachine(initial=NeutralState, output_struct=current_robot_data, ctx= None)
         tracker = BallTracker(robot=robot_components)
     
         '''Main logic'''
@@ -67,9 +67,9 @@ async def main():
 
         while True:
             # decode buttons
-            
+
             # update ball data
-            ball_direction, ball_distance, x_c, y_c = tracker.getballdata()
+            ball_direction, ball_distance, _, _ = tracker.getballdata()
             state_data = {"msg" : robot_components['data_channel'].get_data(), "ball_dir": ball_direction, "ball_dist": ball_distance}
             # update FSM
             fsm.update(data=state_data)    

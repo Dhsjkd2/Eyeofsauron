@@ -31,10 +31,24 @@ class NeutralState(State):
 
 class ChaseState(State):
     """If ball is not captured and is quite far away, move straight to it as fast as possible"""
-    def enter(self, ctx, **data) -> None: ...
+    def enter(self, ctx, **data) -> None: return None
     def exit(self, ctx) -> None: ...
-    def update(self, ctx, **data) -> Optional[Transition]: ...
-    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
+    def update(self, ctx, **data) -> Optional[Transition]: 
+        if any([not hasattr(data, "msg"), not hasattr(data, "ball_dir"), not hasattr(data, "ball_dist")]):
+            raise AttributeError("Data is missing an attribute")
+        else:
+            # LOGIC HERE
+            ball_direction = data.get("ball_dir")
+            ball_distance = data.get("ball_dist")
+            undercarriage_info = data.get("msg")
+            if(ball_distance < 0):
+                # If robot is close enough, switch to orbit state
+                change = Transition(target=OrbitState)
+                return change
+            else:
+                ...
+
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: ...
 
 class OrbitState(State):
