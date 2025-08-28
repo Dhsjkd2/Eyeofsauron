@@ -10,6 +10,7 @@ Input data format:
     "msg": camera_data_protobuf
     "ball_dir": float
     "ball_dist": float
+    "ball_captured": bool
 }
 """
 
@@ -49,7 +50,7 @@ class ChaseState(State):
                 ...
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
-    def guard(self, ctx, target: type[State], **data) -> bool: ...
+    def guard(self, ctx, target: type[State], **data) -> bool: return True
 
 class OrbitState(State):
     """If ball is not captured and robot is close enough, attempt to capture it"""

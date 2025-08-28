@@ -43,7 +43,7 @@ class DataStruct:
   move_power: float = 0.0
   move_x_c: float = 0.0
   move_y_c: float = 0.0
-  
+
   
   # ---- helpers ----
   @classmethod
@@ -69,7 +69,12 @@ class Transition:
 
 
 class State:
+  """
+  Vars:
 
+  ctx -> context, provides useful context about things, states pass this to other states
+  data -> updated data passed from the statemachine
+  """
   def enter(self, ctx: Dict[str: Any], **data: Any) -> None:
     """
     Called when the FSM enters this state.
