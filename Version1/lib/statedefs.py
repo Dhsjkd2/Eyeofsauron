@@ -1,3 +1,4 @@
+from __future__ import annotations
 from typing import Any, Dict, Optional
 from state import State, Transition, DataStruct, GoalData, RobotPos
 
@@ -6,27 +7,12 @@ from state import State, Transition, DataStruct, GoalData, RobotPos
 """
 Input data format:
 {
-    "has_ball": bool
-    "ball_exists": bool
+    "msg": camera_data_protobuf
     "ball_dir": float
     "ball_dist": float
-    "line_dir": float
-    "line_dist": float
-    "goal_yellow" : {"dir": float, "found": bool}
-    "goal_blue" : {"dir": float, "found": bool}
-    "pos" : {"x": float, "y": float}
 }
 """
 
-def ensure_config(ctx: Dict[str: Any]) ->Dict[str: Any]:
-    """Checks the input for the state for config values, if not, sets some defaults"""
-    cfg = ctx.setdefault("cfg", {})
-    cfg.setdefault("home_goal", "yellow")
-    cfg.setdefault("defence_range", 100)
-    cfg.setdefault("orbit_range", 200)
-    cfg.setdefault("orbit_offset", 45.0)
-    cfg.setdefault("line_avoidance_aggression", 0.1)
-    return cfg
 
 # States general
 
@@ -36,7 +22,9 @@ class NeutralState(State):
     def exit(self, ctx) -> None: return None
     def update(self, ctx, **data) -> Optional[Transition]: 
         return None
-    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: 
+        """When start button pressed"""
+        ...
     def guard(self, ctx, target: type[State], **data) -> bool: return True
 
 # States attack

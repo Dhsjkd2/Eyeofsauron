@@ -1,6 +1,6 @@
 import serial
 import asyncio
-import threading
+from threading import Lock
 import lib.camera_data_pb2 as cam_data
 from dataclasses import dataclass
 from enum import Enum, auto
@@ -19,6 +19,7 @@ class UARTChannel:
         self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05)
         self.tx_queue = asyncio.Queue(maxsize=10) # added for thread safety
         self.rx_data = None
+        self.data_lock = Lock()
         self.crc_table = [0x00,0x97,0xB9,0x2E,0xE5,0x72,0x5C,0xCB,
             0x5D,0xCA,0xE4,0x73,0xB8,0x2F,0x01,0x96,
             0xBA,0x2D,0x03,0x94,0x5F,0xC8,0xE6,0x71,
@@ -51,6 +52,7 @@ class UARTChannel:
             0x4D,0xDA,0xF4,0x63,0xA8,0x3F,0x11,0x86,
             0xAA,0x3D,0x13,0x84,0x4F,0xD8,0xF6,0x61,
             0xF7,0x60,0x4E,0xD9,0x12,0x85,0xAB,0x3C]
+        self.tasks = [self.camera_task]
 
     def get_crc(self, crc: int, msg:bytes) -> bytes:
         # based off the one used on the esp32
@@ -92,6 +94,10 @@ class UARTChannel:
             self.comm_port.flush()
         except:
             self.comm_port.reset_output_buffer()
+    
+    def get_data(self)->cam_data.UndercarrigeInfo:
+        with self.data_lock:
+            return self.rx_data
 
     async def uart_comms_read(self):
         if(self.comm_port.is_open == False):
@@ -116,14 +122,15 @@ class UARTChannel:
                 raise ValueError(f"Checksum mismatch. Calculated: {calculated_checksum}. Got: {checksum}")
             msg = cam_data.UndercarriageInfo()
             msg.ParseFromString(data)
-            self.rx_data = msg # assign data
+            with self.data_lock:
+                self.rx_data = msg # assign data
         except:
             # flush the FIFO if any issues occur
             self.comm_port.reset_input_buffer()
             print("Error reading data...")
             
 
-    async def set_comms_data(self, msg_type, msg=None, **kwargs):
+    def set_comms_data(self, msg_type, msg=None, **kwargs):
         """
         Frame: [0xAA][len][payload][crc8]['\n'].
         Accepts:

@@ -10,7 +10,7 @@ from lib.utils import get_mask, filter_contours
 from lib.comms_uart import UARTChannel, MessageType
 
 class BallTracker:
-    def __init__(self, uart_instance=None, loop=None):
+    def __init__(self, loop=None, robot=None):
         cv2.setUseOptimized(True)
         self.IMG_SIZE = 1000
         self.circle_threshold = 0.1
@@ -18,7 +18,9 @@ class BallTracker:
         self.first_orange_color_bounds = ([170, 120, 100], [180, 255, 255])
         self.second_orange_color_bounds = ([0, 120, 100], [20, 255, 255])
         self.blue_color_bounds = ([255, 0, 0], [240, 20, 0])
-        self.camera = CameraManager(self.IMG_SIZE)
+        if 'camera' not in robot:
+            raise AttributeError("Camera not found in robot")
+        self.camera = robot['camera']
         self.camera.set_cam_callback(self.process_frame)
         self.center = self.camera.center
         try:
@@ -38,8 +40,6 @@ class BallTracker:
         self.max_frame_history = 30
         self.last_frame_time = time.time()
 
-    async def start_detect(self):
-        await self.camera.start()
         
     def shift_mask(self, mask, dx, dy):
         rows, cols = mask.shape[:2]

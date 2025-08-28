@@ -29,6 +29,7 @@ class CameraManager:
         self.kernel = np.ones((5, 5), np.uint8)
         self.mirror_mask = self._create_mask(self.center, img_size // 2, fill=255)
         self.hole_mask = self._create_mask(self.center, 110, fill=0, invert=True)
+        self.tasks = [self.start]
 
     async def start(self):
         self.picam2.start_recording(JpegEncoder(), FileOutput(self.output))

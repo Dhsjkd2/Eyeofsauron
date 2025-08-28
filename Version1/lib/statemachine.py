@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from time import time
 from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
 
-from state import State, Transition
+from state import State, Transition, DataStruct
 
 @dataclass
 class StateHistory:
@@ -18,12 +18,15 @@ class StateMachine:
     - history: bounded deque of recent states (name + data)
     - 
     """
-    def __init__(self, initial: Type["State"], *, ctx: Optional[Dict[str: Any]] = None, history_len: int=10) -> None:
+    def __init__(self, initial: Type["State"], *, ctx: Optional[Dict[str: Any]] = None, history_len: int=10, output_struct: DataStruct=None) -> None:
         self.ctx: Dict[str, Any] = ctx or {}
         self.history: Deque[StateHistory] = deque(maxlen=history_len)
         self._state: State = initial()
         self._record_history(self._state.__class__.__name__, None)
         self._state.enter(self.ctx)
+        if output_struct is None:
+            raise ValueError("Need to supply a valid output data struct")
+        self.output = DataStruct
         
     @property
     def state(self) -> State:

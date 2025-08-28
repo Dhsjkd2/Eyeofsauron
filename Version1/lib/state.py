@@ -28,6 +28,7 @@ class RobotPos:
 
 @dataclass
 class DataStruct:
+  # ---- robot info ----
   has_ball: bool = False
   ball_exists: bool = False
   ball_dir: Optional[float] = None
@@ -37,6 +38,12 @@ class DataStruct:
   goal_yellow: GoalData = field(default_factory=GoalData)
   goal_blue: GoalData = field(default_factory=GoalData)
   pos: RobotPos = field(default_factory=RobotPos)
+  # ---- command output ----
+  move_direction: float = -1.0
+  move_power: float = 0.0
+  move_x_c: float = 0.0
+  move_y_c: float = 0.0
+  
   
   # ---- helpers ----
   @classmethod
