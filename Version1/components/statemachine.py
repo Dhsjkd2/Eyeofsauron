@@ -18,15 +18,18 @@ class StateMachine:
     - history: bounded deque of recent states (name + data)
     - 
     """
-    def __init__(self, initial: Type["State"], *, ctx: Optional[Dict[str: Any]] = None, history_len: int=10, output_struct: DataStruct=None) -> None:
+    def __init__(self, initial: Type["State"], *, ctx: Optional[Dict[str: Any]] = None, history_len: int=10, robot=None) -> None:
         self.ctx: Dict[str, Any] = ctx or {}
         self.history: Deque[StateHistory] = deque(maxlen=history_len)
         self._state: State = initial()
         self._record_history(self._state.__class__.__name__, None)
         self._state.enter(self.ctx)
-        if output_struct is None:
-            raise ValueError("Need to supply a valid output data struct")
-        self.output = DataStruct
+        if 'output_struct' not in robot:
+            raise AttributeError("Couldn't find output struct in the data struct")
+        if 'data_lock' not in robot:
+            raise AttributeError("Did not create or pass a mutex for the main robot struct")
+        self.output = robot['output_struct']
+        self.data_lock = robot['data_lock']
         
     @property
     def state(self) -> State:

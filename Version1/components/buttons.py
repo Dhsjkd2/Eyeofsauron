@@ -18,7 +18,7 @@ class Buttons:
         self.sw2_bit = 1
         self.sw3_bit = 2
         self.sw4_bit = 3
-        self.all_mask = sw1_bit | sw2_bit | sw3_bit | sw4_bit
+        self.all_mask = self.sw1_bit | self.sw2_bit | self.sw3_bit | self.sw4_bit
 
     def decode_buttons(self, bitmask:bytes) -> ButtonsEvent:
         # normalise input

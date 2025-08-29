@@ -1,14 +1,14 @@
 import time
 import threading
 import asyncio
-from typing import Any
 import cv2
 import numpy as np
 import math
-from lib.camera import CameraManager
-from lib.geometry import compute_vector
-from lib.utils import get_mask, filter_contours
-from lib.comms_uart import UARTChannel, MessageType
+from typing import Any
+from geometry import compute_vector
+from utils import get_mask, filter_contours
+from hal.camera import CameraManager
+from hal.comms_uart import UARTChannel, MessageType
 
 class BallTracker:
     def __init__(self, loop=None, robot: dict[str: Any]=None):
@@ -21,7 +21,12 @@ class BallTracker:
         self.blue_color_bounds = ([255, 0, 0], [240, 20, 0])
         if 'camera' not in robot:
             raise AttributeError("Camera not found in robot")
+        if 'output_struct' not in robot:
+            raise AttributeError("Output data structure not found in robot")
+        if 'data_lock' not in robot:
+            raise AttributeError("Did not initialise / pass in a data lock for the main robot struct")
         self.camera = robot['camera']
+        self.data_struct = robot['output_struct']
         self.camera.set_cam_callback(self.process_frame)
         self.center = self.camera.center
         try:
@@ -29,12 +34,14 @@ class BallTracker:
         except Exception:
             pass
         self.lock = threading.Lock()  # For thread-safe data access
+        self.data_lock = robot['data_lock']
         # Vision output values
         self.balldir= None
         self.truedist = None
         self.x_comp = None
         self.y_comp = None
         self.sees_ball = False
+        self.callback_functions = [self.copy_data]
 
         # FPS
         self.frame_times = []
@@ -48,6 +55,16 @@ class BallTracker:
         shifted_mask = cv2.warpAffine(mask, translation_matrix, (cols, rows), borderValue=0)
         return shifted_mask
 
+    def copy_data(self):
+        """
+        Pre-defined callback function that MUST be used.
+        This function copies the ball processing data (post callback) into the universal data struct.
+        It does not take any arguments.
+        """
+        with self.data_lock:
+            # use -1 to indicate not found as it is wildly impossible (0 degrees is forwards)
+            self.data_struct.ball_dir = self.balldir if (self.balldir is not None) else -1
+            self.data_struct.ball_dist = self.truedist if (self.truedist is not None) else -1
 
     def process_frame(self, rgb_array, hsv_array):
         
@@ -162,11 +179,40 @@ class BallTracker:
             text_y = text_height + 10
             cv2.putText(rgb_array, fps_text, (text_x, text_y), font, font_scale, (0, 0, 255), thickness)
 
-    def getballdata(self):
-        with self.lock:
-            return self.balldir, self.truedist, self.x_comp, self.y_comp
-        
-        
-        #print(f"[send_vector] Updated: dir={balldir:.2f}, x_comp={x_comp:.2f}, y_comp={y_comp:.2f}")
+        for callback in self.callback_functions:
+            try:
+                # call any user defined callback functions
+                # by default only the callback is the copy function
+                callback()
+            except Exception as e:
+                print(f"Error in callback function. Error: {e}")
+                import traceback
+                traceback.print_exc()
+    
+    def add_callback(self, callback) -> bool:
+        """
+        Adds a callback function to be called after each frame. Note, doesn't take args.
 
+        Args:
+        - Callback: the callback function
 
+        Returns:
+        - Boolean: True (on success), False (on fail)
+        """
+        if (len(self.callback_functions) <= 10):
+            # only allow a maximum of 10 functions
+            self.callback_functions.append(callback)
+            return True
+        return False
+
+    def remove_callback(self, index: int) -> bool:
+        """
+        Pops (removes) the callback function at the given index. 
+
+        Args:
+        - Index: the index of the callback function to be removed in the list
+
+        Returns:
+        - Boolean: True (on success), False (out of range)
+        """
+        ...

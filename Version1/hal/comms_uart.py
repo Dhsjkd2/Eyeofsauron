@@ -1,7 +1,7 @@
 import serial
 import asyncio
 from threading import Lock
-import lib.camera_data_pb2 as cam_data
+import camera_data_pb2 as cam_data
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -15,11 +15,16 @@ class MessageType(Enum):
     UNDERCARRIAGE_INFO = auto()
 
 class UARTChannel:
-    def __init__(self, baud:int, commport:str, par=None):
+    def __init__(self, baud:int, commport:str, par=None, robot=None):
         self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05)
         self.tx_queue = asyncio.Queue(maxsize=10) # added for thread safety
         self.rx_data = None
-        self.data_lock = Lock()
+        if 'output_struct' not in robot:
+            raise AttributeError("Output data structure not found in robot")
+        if 'data_lock' not in robot:
+            raise AttributeError("Did not initialise / pass in a data lock for the main robot struct")
+        self.data_lock = robot['data_lock']
+        self.output_struct = robot['output_struct']
         self.crc_table = [0x00,0x97,0xB9,0x2E,0xE5,0x72,0x5C,0xCB,
             0x5D,0xCA,0xE4,0x73,0xB8,0x2F,0x01,0x96,
             0xBA,0x2D,0x03,0x94,0x5F,0xC8,0xE6,0x71,
@@ -95,9 +100,6 @@ class UARTChannel:
         except:
             self.comm_port.reset_output_buffer()
     
-    def get_data(self)->cam_data.UndercarrigeInfo:
-        with self.data_lock:
-            return self.rx_data
 
     async def uart_comms_read(self):
         if(self.comm_port.is_open == False):
@@ -122,8 +124,7 @@ class UARTChannel:
                 raise ValueError(f"Checksum mismatch. Calculated: {calculated_checksum}. Got: {checksum}")
             msg = cam_data.UndercarriageInfo()
             msg.ParseFromString(data)
-            with self.data_lock:
-                self.rx_data = msg # assign data
+            self.rx_data = msg # assign data
         except:
             # flush the FIFO if any issues occur
             self.comm_port.reset_input_buffer()
@@ -200,7 +201,15 @@ class UARTChannel:
                     # read
                     if self.comm_port.in_waiting > 0:
                         await self.uart_comms_read()
-                    else: 
+                        # telemetrics
+                        print(f"Data from undercarriage: yaw: {self.rx_data.yaw}, line direction: {self.rx_data.line_dir}, line distance: {self.rx_data.line_dist}")
+                        # update main struct 
+                        with self.data_lock:
+                            self.output_struct.line_dir = self.rx_data.line_dir
+                            self.output_struct.line_dist = self.rx_data.line_dist
+                            self.output_struct.yaw = self.rx_data.yaw
+                            self.output_struct.buttons = self.rx_data.button_states
+                    else:
                         continue
                 except asyncio.QueueEmpty:
                     ...

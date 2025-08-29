@@ -3,11 +3,8 @@ import asyncio
 import threading
 import time
 from dataclasses import dataclass
-from lib.state import DataStruct
-from lib.statemachine import StateMachine
-from lib.statedefs import *
-from lib.tracker import BallTracker
-from lib.comms_uart import MessageType
+from threading import Lock
+from components.state import DataStruct
 
 
 UNDERCARRIAGE_PORT = '/dev/ttyUSB0'
@@ -16,14 +13,15 @@ robot_components = {}
 
 ''' Initialise data structure '''
 try:
-    from lib.state import DataStruct
+    from components.state import DataStruct
     robot_components['output_struct'] = DataStruct()
+    robot_components['data_lock'] = Lock()
 except Exception as e:
     print(f"Failed to initialise data structure. Error: {e}")
 
 ''' Initialise camera '''
 try:
-    from lib.camera import CameraManager
+    from hal.camera import CameraManager
     tries = 5
     while (tries != 0):
         try:
@@ -37,7 +35,7 @@ except Exception as e:
 
 ''' Initialise comms '''
 try:
-    from lib.comms_uart import UARTChannel
+    from hal.comms_uart import UARTChannel
     robot_components['data_channel'] = UARTChannel(commport=UNDERCARRIAGE_PORT)
 except Exception as e:
     print(f"Failed to initialise UART channel. Error: {e}")
@@ -51,6 +49,7 @@ except Exception as e:
 async def main():
     try:
         '''Setup all background tasks (streaming, etc.)'''
+        '''[UART RX + TX task]'''
         background_tasks = []
         for component in robot_components.values():
             if hasattr(component, 'tasks'):
@@ -59,7 +58,7 @@ async def main():
         await asyncio.gather(*background_tasks)
 
         '''Setup global data structs + FSM + ball tracker'''
-        
+
     
         '''Main logic'''
         
@@ -75,7 +74,7 @@ async def main():
         while True:
             ...
     except KeyboardInterrupt:
-
+        # first send stop packet
         for task in background_tasks:
             task.cancel()
 

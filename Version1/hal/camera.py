@@ -2,7 +2,7 @@ import numpy as np
 import asyncio
 import cv2
 import threading
-from lib.streaming import StreamingHandler, StreamingOutput, StreamingServer
+from Version1.hal.streaming import StreamingHandler, StreamingOutput, StreamingServer
 from picamera2 import Picamera2
 from picamera2.encoders import JpegEncoder
 from picamera2.outputs import FileOutput
