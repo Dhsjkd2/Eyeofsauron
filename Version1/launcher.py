@@ -10,12 +10,16 @@ from lib.tracker import BallTracker
 from lib.comms_uart import MessageType
 
 
-
-import cv2
-
 UNDERCARRIAGE_PORT = '/dev/ttyUSB0'
 
 robot_components = {}
+
+''' Initialise data structure '''
+try:
+    from lib.state import DataStruct
+    robot_components['output_struct'] = DataStruct()
+except Exception as e:
+    print(f"Failed to initialise data structure. Error: {e}")
 
 ''' Initialise camera '''
 try:
@@ -38,6 +42,11 @@ try:
 except Exception as e:
     print(f"Failed to initialise UART channel. Error: {e}")
 
+''' Initialise motors '''
+try:
+    ...
+except Exception as e:
+    print(f"Failed to initialise motors. Error: {e}")
 
 async def main():
     try:
@@ -50,9 +59,7 @@ async def main():
         await asyncio.gather(*background_tasks)
 
         '''Setup global data structs + FSM + ball tracker'''
-        current_robot_data = DataStruct()
-        fsm = StateMachine(initial=NeutralState, output_struct=current_robot_data, ctx= None)
-        tracker = BallTracker(robot=robot_components)
+        
     
         '''Main logic'''
         
@@ -66,18 +73,11 @@ async def main():
         """
 
         while True:
-            # decode buttons
-
-            # update ball data
-            ball_direction, ball_distance, _, _ = tracker.getballdata()
-            state_data = {"msg" : robot_components['data_channel'].get_data(), "ball_dir": ball_direction, "ball_dist": ball_distance}
-            # update FSM
-            fsm.update(data=state_data)    
-            # send updated data to ESP32
-            robot_components['data_channel'].set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, desired_colour=b'\xFF\xFF\xFF\xFF', move_dir=current_robot_data.move_direction, move_pwr=current_robot_data.move_power, x_comp=current_robot_data.move_x_c, y_comp = current_robot_data.move_y_c, control=True, running=True, desired_threshold=-1.0)
+            ...
     except KeyboardInterrupt:
-        # graceful shutdown
-        ...
+
+        for task in background_tasks:
+            task.cancel()
 
 if __name__ == '__main__':
     asyncio.run(main)

@@ -200,6 +200,8 @@ class UARTChannel:
                     # read
                     if self.comm_port.in_waiting > 0:
                         await self.uart_comms_read()
+                    else: 
+                        continue
                 except asyncio.QueueEmpty:
                     ...
         except Exception as e:

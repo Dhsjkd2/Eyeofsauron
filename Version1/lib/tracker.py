@@ -1,6 +1,7 @@
 import time
 import threading
 import asyncio
+from typing import Any
 import cv2
 import numpy as np
 import math
@@ -10,7 +11,7 @@ from lib.utils import get_mask, filter_contours
 from lib.comms_uart import UARTChannel, MessageType
 
 class BallTracker:
-    def __init__(self, loop=None, robot=None):
+    def __init__(self, loop=None, robot: dict[str: Any]=None):
         cv2.setUseOptimized(True)
         self.IMG_SIZE = 1000
         self.circle_threshold = 0.1
