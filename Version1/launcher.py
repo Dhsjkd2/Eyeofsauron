@@ -4,12 +4,13 @@ import threading
 import time
 from dataclasses import dataclass
 from threading import Lock
-from components.state import DataStruct
 
 
 UNDERCARRIAGE_PORT = '/dev/ttyUSB0'
 
 robot_components = {}
+robot_controllers = {}
+robot_vision_system = {}
 
 ''' Initialise data structure '''
 try:
@@ -36,20 +37,35 @@ except Exception as e:
 ''' Initialise comms '''
 try:
     from hal.comms_uart import UARTChannel
-    robot_components['data_channel'] = UARTChannel(commport=UNDERCARRIAGE_PORT)
+    tries = 5
+    while (tries != 0):
+        try:
+            robot_components['data_channel'] = UARTChannel(commport=UNDERCARRIAGE_PORT)
+            break
+        except:
+            tries = tries -1
+            time.sleep(1)
 except Exception as e:
     print(f"Failed to initialise UART channel. Error: {e}")
 
 ''' Initialise FSM '''
 try:
-    from components.statemachine import StateMachine
     from components.statedefs import *
-    robot_components['fsm'] = StateMachine()
+    from components.statemachine import *
+    robot_controllers['state_machine'] = StateMachine(initial = DoNothing, robot=robot_components)
 except Exception as e:
     print(f"Failed to initialise FSM. Error: {e}")
 
+''' Initialise ball tracker '''
+try:
+    from components.tracker import BallTracker
+    robot_vision_system['omni_cam'] = BallTracker(robot=robot_components)
+except Exception as e:
+    print(f"Failed to initialise BallTracker. Error: {e}")
+
 async def main():
     try:
+        all_tasks = []
         '''Setup all background tasks (streaming, etc.)'''
         '''[UART RX + TX task][Camera streaming / start task][TX helper]'''
         background_tasks = []
@@ -57,13 +73,22 @@ async def main():
             if hasattr(component, 'tasks'):
                 for task in component.tasks:
                     background_tasks.append(task)
-        await asyncio.gather(*background_tasks)
+        all_tasks.extend(background_tasks)
+        '''Setup higher-level tasks'''
+        highlevel_tasks = []
+        for controller in robot_controllers.values():
+            if hasattr(controller, 'tasks'):
+                for task in controller.tasks:
+                    highlevel_tasks.append(task)
+        all_tasks.extend(highlevel_tasks)
+        '''Setup vision system tasks'''
+        computer_vision_tasks = []
+        for cam in robot_vision_system.values():
+            if hasattr(cam, 'tasks'):
+                for task in cam.tasks:
+                    computer_vision_tasks.append(task)
+        all_tasks.extend(computer_vision_tasks)
 
-        '''Setup global data structs + FSM + ball tracker'''
-
-    
-        '''Main logic'''
-        
         """
         Input data format:
         {
@@ -72,7 +97,7 @@ async def main():
             "ball_dist": float
         }
         """
-
+        await asyncio.gather(*all_tasks)
         while True:
             ...
     except KeyboardInterrupt:

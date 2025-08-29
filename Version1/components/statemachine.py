@@ -6,6 +6,8 @@ from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
 
 from state import State, Transition, DataStruct
 
+__all__ = ["StateMachine"]
+
 @dataclass
 class StateHistory:
     state_name: str
@@ -30,6 +32,7 @@ class StateMachine:
             raise AttributeError("Did not create or pass a mutex for the main robot struct")
         self.output = robot['output_struct']
         self.data_lock = robot['data_lock']
+        self.tasks = []
         
     @property
     def state(self) -> State:
