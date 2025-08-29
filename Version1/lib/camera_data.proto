@@ -34,6 +34,13 @@ message UndercarriageCMD {
     float desired_threshold = 8; // -1.0f if not needed, otherwise the threshold to set for the line sensor
     int32 PID_target = 9;
 }
+/*
+typedef enum {
+    PID_ENEMY,
+    PID_DEFAULT,
+    PID_BALL,
+} pid_target_t;
+*/
 
 message UndercarriageInfo {
     float line_dir = 1;
