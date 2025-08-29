@@ -49,7 +49,7 @@ except Exception as e:
 async def main():
     try:
         '''Setup all background tasks (streaming, etc.)'''
-        '''[UART RX + TX task]'''
+        '''[UART RX + TX task][Camera streaming / start task][TX helper]'''
         background_tasks = []
         for component in robot_components.values():
             if hasattr(component, 'tasks'):

@@ -25,6 +25,7 @@ class UARTChannel:
             raise AttributeError("Did not initialise / pass in a data lock for the main robot struct")
         self.data_lock = robot['data_lock']
         self.output_struct = robot['output_struct']
+        self.tx_notification = asyncio.Event()
         self.crc_table = [0x00,0x97,0xB9,0x2E,0xE5,0x72,0x5C,0xCB,
             0x5D,0xCA,0xE4,0x73,0xB8,0x2F,0x01,0x96,
             0xBA,0x2D,0x03,0x94,0x5F,0xC8,0xE6,0x71,
@@ -217,6 +218,25 @@ class UARTChannel:
             print(f"Error: {e}")
             self.comm_port.reset_input_buffer()
             self.comm_port.reset_output_buffer()
+
+    async def tx_helper(self):
+        while True:
+            # sleep until recieved the notification
+            await self.tx_notification.wait()
+            self.tx_notification.clear()
+            # grab message from data struct and push to RX/TX task
+            with self.data_lock:
+                if self.output_struct.output == None:
+                    # nothing to send
+                    continue
+                self.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, msg=self.output_struct.output)
+            print("Sent data!")
+
+    def notify_tx_helper(self) -> None:
+        """
+        Simple helper function to notify the 'tx_helper' function
+        """
+        self.tx_notification.set()
 
 async def test_task(comms_port:UARTChannel):
     for i in range(10):

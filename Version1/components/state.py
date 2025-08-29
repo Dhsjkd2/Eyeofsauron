@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field, asdict, replace
 from typing import Any, Dict, Optional, Type
-
+import hal.camera_data_pb2 as cam_data
 """
 Input data format:
 {
@@ -41,10 +41,7 @@ class DataStruct:
   goal_blue: GoalData = field(default_factory=GoalData)
   pos: RobotPos = field(default_factory=RobotPos)
   # ---- command output ----
-  move_direction: float = -1.0
-  move_power: float = 0.0
-  move_x_c: float = 0.0
-  move_y_c: float = 0.0
+  output: cam_data.UndercarriageCMD = None
 
   
   # ---- helpers ----
