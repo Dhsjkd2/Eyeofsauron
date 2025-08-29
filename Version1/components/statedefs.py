@@ -5,15 +5,13 @@ from state import State, Transition, DataStruct, GoalData, RobotPos
 # Helper stuff
 
 """
-Input data format:
-{
-    "msg": camera_data_protobuf
-    "ball_dir": float
-    "ball_dist": float
-    "ball_captured": bool
-}
+ctx:
+{'data_struct': global_data_struct, 'data_lock': global_data_lock}
+data:
+ - What states pass to each other
 """
 
+__all__ = ["NeutralState", "ChaseState", "OrbitState", "StrikingState", "TracingState", "PushingState", "Testing", "DoNothing"]
 
 # States general
 
@@ -22,7 +20,7 @@ class NeutralState(State):
     def enter(self, ctx, **data) -> None: return None
     def exit(self, ctx) -> None: return None
     def update(self, ctx, **data) -> Optional[Transition]: 
-        return None
+        ...
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: 
         """When start button pressed"""
         ...
@@ -35,20 +33,7 @@ class ChaseState(State):
     def enter(self, ctx, **data) -> None: return None
     def exit(self, ctx) -> None: ...
     def update(self, ctx, **data) -> Optional[Transition]: 
-        if any([not hasattr(data, "msg"), not hasattr(data, "ball_dir"), not hasattr(data, "ball_dist")]):
-            raise AttributeError("Data is missing an attribute")
-        else:
-            # LOGIC HERE
-            ball_direction = data.get("ball_dir")
-            ball_distance = data.get("ball_dist")
-            undercarriage_info = data.get("msg")
-            if(ball_distance < 0):
-                # If robot is close enough, switch to orbit state
-                change = Transition(target=OrbitState)
-                return change
-            else:
-                ...
-
+        ...
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True
 
@@ -85,3 +70,27 @@ class PushingState(State):
     def update(self, ctx, **data) -> Optional[Transition]: ...
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
     def guard(self, ctx, target: type[State], **data) -> bool: ...
+
+# States testing
+
+class Testing(State):
+    def enter(self, ctx, **data) -> None: ...
+    def exit(self, ctx) -> None: ...
+    def update(self, ctx, event: str, **data) -> Optional[Transition]:
+        if not ctx:
+            raise Warning("Global data struct not passed in")
+        if 'data_struct' not in ctx:
+            raise AttributeError("Cannot find global data struct")
+        if 'data_lock' not in ctx:
+            raise AttributeError("Cannot find global data lock")
+
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
+    def guard(self, ctx, target: type[State], **data) -> bool: ...
+
+class DoNothing(State):
+    """As the name suggests, this state does literally nothing"""
+    def enter(self, ctx, **data) -> None: ...
+    def exit(self, ctx) -> None: ...
+    def update(self, ctx, **data) -> Optional[Transition]: ...
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
+    def guard(self, ctx, target: type[State], **data) -> bool: return True

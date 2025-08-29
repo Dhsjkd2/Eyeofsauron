@@ -40,11 +40,13 @@ try:
 except Exception as e:
     print(f"Failed to initialise UART channel. Error: {e}")
 
-''' Initialise motors '''
+''' Initialise FSM '''
 try:
-    ...
+    from components.statemachine import StateMachine
+    from components.statedefs import *
+    robot_components['fsm'] = StateMachine()
 except Exception as e:
-    print(f"Failed to initialise motors. Error: {e}")
+    print(f"Failed to initialise FSM. Error: {e}")
 
 async def main():
     try:
