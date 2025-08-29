@@ -77,13 +77,16 @@ class Testing(State):
     def enter(self, ctx, **data) -> None: ...
     def exit(self, ctx) -> None: ...
     def update(self, ctx, event: str, **data) -> Optional[Transition]:
+        # validate CTX
         if not ctx:
             raise Warning("Global data struct not passed in")
         if 'data_struct' not in ctx:
             raise AttributeError("Cannot find global data struct")
         if 'data_lock' not in ctx:
             raise AttributeError("Cannot find global data lock")
-
+        # else grab the data from it
+        
+        # logic here
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
     def guard(self, ctx, target: type[State], **data) -> bool: ...
 

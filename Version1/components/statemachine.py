@@ -21,7 +21,7 @@ class StateMachine:
     - 
     """
     def __init__(self, initial: Type["State"], *, ctx: Optional[Dict[str: Any]] = None, history_len: int=10, robot=None) -> None:
-        self.ctx: Dict[str, Any] = ctx or {}
+        #self.ctx: Dict[str, Any] = ctx or {}
         self.history: Deque[StateHistory] = deque(maxlen=history_len)
         self._state: State = initial()
         self._record_history(self._state.__class__.__name__, None)
@@ -32,32 +32,13 @@ class StateMachine:
             raise AttributeError("Did not create or pass a mutex for the main robot struct")
         self.output = robot['output_struct']
         self.data_lock = robot['data_lock']
-        self.tasks = []
+        self.tasks = [self.fsm_update_task]
+        self.ctx = {'data_struct': self.output, 'data_lock': self.data_lock}
         
     @property
     def state(self) -> State:
         return self._state
-
-    # ---- Private/Internal API ----
-
-    def _record_history(self, name: str, data: Dict[str: Any] | None) -> None:
-        self.history.append(state_name=name, data=data)
-
-    def _transition(self, trans: Transition) -> None:
-        if trans.target is None:
-            return
-        target_cls = trans.target
-        data = trans.data or {}
-
-        if not self._state.guard(self.ctx, target_cls, **data):
-            return
-        
-        self._state.exit(self.ctx)
-        self._state = target_cls()
-        self._record_history(self._state.__class__.__name__, data)
-        self._state.enter(self.ctx, **data)
-
-
+    
     # ---- Public API ----
     def dispatch(self, event: str, **data: Any) -> None:
         """
@@ -124,4 +105,27 @@ class StateMachine:
         Note: Not yet implemented
         """
         ...
+
+    # ---- Private/Internal API ----
+
+    def _record_history(self, name: str, data: Dict[str: Any] | None) -> None:
+        self.history.append(state_name=name, data=data)
+
+    def _transition(self, trans: Transition) -> None:
+        if trans.target is None:
+            return
+        target_cls = trans.target
+        data = trans.data or {}
+
+        if not self._state.guard(self.ctx, target_cls, **data):
+            return
+        
+        self._state.exit(self.ctx)
+        self._state = target_cls()
+        self._record_history(self._state.__class__.__name__, data)
+        self._state.enter(self.ctx, **data)
+
+    async def fsm_update_task(self):
+        self.update()
+    
 
