@@ -1,7 +1,7 @@
 import serial
 import asyncio
 from threading import Lock
-import camera_data_pb2 as cam_data
+import Version1.proto.camera_data_pb2 as cam_data
 from dataclasses import dataclass
 from enum import Enum, auto
 
