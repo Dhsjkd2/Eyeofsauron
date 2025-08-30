@@ -5,8 +5,8 @@ import cv2
 import numpy as np
 import math
 from typing import Any
-from geometry import compute_vector
-from utils import get_mask, filter_contours
+from .geometry import compute_vector
+from .utils import get_mask, filter_contours
 from hal.camera import CameraManager
 from hal.comms_uart import UARTChannel, MessageType
 
@@ -60,11 +60,12 @@ class BallTracker:
         Pre-defined callback function that MUST be used.
         This function copies the ball processing data (post callback) into the universal data struct.
         It does not take any arguments.
-        """
+        """ 
         with self.data_lock:
             # use -1 to indicate not found as it is wildly impossible (0 degrees is forwards)
-            self.data_struct.ball_dir = self.balldir if (self.balldir is not None) else -1
-            self.data_struct.ball_dist = self.truedist if (self.truedist is not None) else -1
+            self.data_struct.ball_dir = float(self.balldir if (self.balldir is not None) else -1)
+            self.data_struct.ball_dist = float(self.truedist if (self.truedist is not None) else -1)
+            
 
     def process_frame(self, rgb_array, hsv_array):
         
