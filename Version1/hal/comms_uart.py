@@ -193,10 +193,11 @@ class UARTChannel:
             while True:
                 try:
                     # write
-                    data = self.tx_queue.get_nowait()
+                    data = self.tx_queue.get()
                     if(self.comm_port.is_open()):
-                        self.comm_port.write(data)
-                        self.comm_port.flush()
+                        await asyncio.to_thread(self.comm_port.write, data)
+                        await asyncio.to_thread(self.comm_port.flush)
+                        self.tx_queue.task_done()
                     else:
                         print("Serial port not yet opened")
                     # read
