@@ -157,8 +157,9 @@ class StateMachine:
         self._state.enter(self.ctx, **data)
 
     async def fsm_update_task(self):
-        self.update()
-        self.channel.notify_tx_helper()
-        print(self.dump_history())
+        while True:
+            self.update()
+            self.channel.notify_tx_helper()
+            print(self.dump_history())
     
 
