@@ -3,6 +3,7 @@ from collections import deque
 from dataclasses import dataclass
 from time import time
 from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
+from threading import Lock()
 import asyncio
 from .state import State, Transition, DataStruct
 
@@ -137,6 +138,7 @@ class StateMachine:
 
         return " -> ".join(pieces) if pieces else "<no history>"
 
+
     # ---- Private/Internal API ----
 
     def _record_history(self, name: str, data: Dict[str: Any] | None) -> None:
@@ -161,7 +163,7 @@ class StateMachine:
             while True:
                 self.update()
                 self.channel.notify_tx_helper()
-                #print(self.dump_history())
+                await asyncio.sleep(0) # add a yield
         except asyncio.CancelledError:
             ...
 
