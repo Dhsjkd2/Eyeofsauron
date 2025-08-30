@@ -105,6 +105,34 @@ class StateMachine:
         Note: Not yet implemented
         """
         ...
+    
+    def dump_history(self) -> str:
+        def _fmt_val(v):
+            if isinstance(v, float):   return f"{v:.2f}"
+            if isinstance(v, bool):    return "1" if v else "0"
+            if v is None:              return "None"
+            s = str(v)
+            return s if len(s) <= 18 else s[:15] + "…"
+
+        def _compact(d: Optional[dict]) -> str:
+            if not d: return ""
+            # show up to 3 k=v pairs, short and sweet
+            items = []
+            for i, (k, v) in enumerate(d.items()):
+                if i >= 3: 
+                    items.append("…")
+                    break
+                items.append(f"{k}={_fmt_val(v)}")
+            inner = ",".join(items)
+            return f"({inner})" if inner else ""
+
+        pieces = []
+        for h in self.history:
+            name = getattr(h, "state_name", str(h))
+            data = getattr(h, "data", None)
+            pieces.append(f"{name}{_compact(data)}")
+
+        return " -> ".join(pieces) if pieces else "<no history>"
 
     # ---- Private/Internal API ----
 
