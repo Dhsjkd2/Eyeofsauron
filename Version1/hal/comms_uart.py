@@ -1,7 +1,7 @@
 import serial
 import asyncio
 from threading import Lock
-import Version1.proto.camera_data_pb2 as cam_data
+import proto.camera_data_pb2 as cam_data
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -229,7 +229,6 @@ class UARTChannel:
                     # nothing to send
                     continue
                 self.set_comms_data(msg_type=MessageType.UNDERCARRIAGE_CMD, msg=self.output_struct.output)
-            print("Sent data!")
 
     def notify_tx_helper(self) -> None:
         """
