@@ -30,8 +30,11 @@ class StateMachine:
             raise AttributeError("Couldn't find output struct in the data struct")
         if 'data_lock' not in robot:
             raise AttributeError("Did not create or pass a mutex for the main robot struct")
+        if 'data_channel' not in robot:
+            raise AttributeError("Did not initialise comm port")
         self.output = robot['output_struct']
         self.data_lock = robot['data_lock']
+        self.channel = robot['data_channel']
         self.tasks = [self.fsm_update_task]
         self.ctx = {'data_struct': self.output, 'data_lock': self.data_lock}
         
@@ -155,5 +158,7 @@ class StateMachine:
 
     async def fsm_update_task(self):
         self.update()
+        self.channel.notify_tx_helper()
+        print(self.dump_history())
     
 
