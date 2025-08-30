@@ -75,9 +75,9 @@ class PushingState(State):
 # States testing
 
 class Testing(State):
-    def enter(self, ctx, **data) -> None: ...
-    def exit(self, ctx) -> None: ...
-    def update(self, ctx, event: str, **data) -> Optional[Transition]:
+    def enter(self, ctx, **data) -> None: return None
+    def exit(self, ctx) -> None: return None
+    def update(self, ctx, **data) -> Optional[Transition]:
         # validate CTX
         if not ctx:
             raise Warning("Global data struct not passed in")
@@ -87,21 +87,21 @@ class Testing(State):
             raise AttributeError("Cannot find global data lock")
         # else grab the data from it
         data_lock = ctx['data_lock']
-        data_struct = ctx['output_struct']
+        data_struct = ctx['data_struct']
         # logic here
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = data_struct.ball_dir
+            data_struct.output.move_dir = float(data_struct.ball_dir)
             data_struct.output.move_pwr = 0.2
             data_struct.output.x_comp = 0
             data_struct.output.y_comp = 0
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
-            data_struct.output.desired_threshold = -1.0
-        
-    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
-    def guard(self, ctx, target: type[State], **data) -> bool: ...
+            data_struct.output.desired_threshold = float(-1.0)
+
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
+    def guard(self, ctx, target: type[State], **data) -> bool: return True
 
 class DoNothing(State):
     """As the name suggests, this state does literally nothing"""

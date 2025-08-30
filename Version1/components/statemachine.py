@@ -37,7 +37,7 @@ class StateMachine:
         self.tasks = [self.fsm_update_task]
         self.ctx = {'data_struct': self.output, 'data_lock': self.data_lock}
         self._state.enter(self.ctx)
-        
+
     @property
     def state(self) -> State:
         return self._state
@@ -161,7 +161,7 @@ class StateMachine:
             while True:
                 self.update()
                 self.channel.notify_tx_helper()
-                print(self.dump_history())
+                #print(self.dump_history())
         except asyncio.CancelledError:
             ...
 
