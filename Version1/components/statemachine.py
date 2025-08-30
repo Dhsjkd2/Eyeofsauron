@@ -140,7 +140,7 @@ class StateMachine:
     # ---- Private/Internal API ----
 
     def _record_history(self, name: str, data: Dict[str: Any] | None) -> None:
-        self.history.append(state_name=name, data=data)
+        self.history.append(StateHistory(state_name=name, data=data))
 
     def _transition(self, trans: Transition) -> None:
         if trans.target is None:
