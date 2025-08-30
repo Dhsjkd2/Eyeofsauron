@@ -3,7 +3,7 @@ from collections import deque
 from dataclasses import dataclass
 from time import time
 from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
-
+import asyncio
 from .state import State, Transition, DataStruct
 
 __all__ = ["StateMachine"]
@@ -25,7 +25,6 @@ class StateMachine:
         self.history: Deque[StateHistory] = deque(maxlen=history_len)
         self._state: State = initial()
         self._record_history(self._state.__class__.__name__, None)
-        self._state.enter(self.ctx)
         if 'output_struct' not in robot:
             raise AttributeError("Couldn't find output struct in the data struct")
         if 'data_lock' not in robot:
@@ -37,6 +36,7 @@ class StateMachine:
         self.channel = robot['data_channel']
         self.tasks = [self.fsm_update_task]
         self.ctx = {'data_struct': self.output, 'data_lock': self.data_lock}
+        self._state.enter(self.ctx)
         
     @property
     def state(self) -> State:
@@ -157,9 +157,11 @@ class StateMachine:
         self._state.enter(self.ctx, **data)
 
     async def fsm_update_task(self):
-        while True:
-            self.update()
-            self.channel.notify_tx_helper()
-            print(self.dump_history())
-    
+        try:
+            while True:
+                self.update()
+                self.channel.notify_tx_helper()
+                print(self.dump_history())
+        except asyncio.CancelledError:
+            ...
 

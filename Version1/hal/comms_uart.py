@@ -193,8 +193,8 @@ class UARTChannel:
             while True:
                 try:
                     # write
-                    data = self.tx_queue.get()
-                    if(self.comm_port.is_open()):
+                    data = await self.tx_queue.get()
+                    if(self.comm_port.is_open):
                         await asyncio.to_thread(self.comm_port.write, data)
                         await asyncio.to_thread(self.comm_port.flush)
                         self.tx_queue.task_done()
