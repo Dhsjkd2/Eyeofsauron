@@ -60,6 +60,23 @@ class DataStruct:
         goal_blue=GoalData(dir=gb.get("dir"),  found=bool(gb.get("found", False))),
         pos=RobotPos(**d.get("pos", {})) if d.get("pos") else RobotPos(),
     )
+  
+  def __str__(self) -> str:
+    def f(x):
+        return "None" if x is None else (f"{x:.2f}" if isinstance(x, float) else str(x))
+    btns = self.buttons.hex(" ") if isinstance(self.buttons, (bytes, bytearray)) else str(self.buttons)
+    gy_dir  = getattr(self.goal_yellow, "dir", None); gy_found = getattr(self.goal_yellow, "found", None)
+    gb_dir  = getattr(self.goal_blue,   "dir", None); gb_found = getattr(self.goal_blue,   "found", None)
+    out_t = type(self.output).__name__ if self.output is not None else "None"
+    return (
+        "Data("
+        f"yaw={f(self.yaw)}, has_ball={self.has_ball}, ball={self.ball_exists}, "
+        f"b_dir={f(self.ball_dir)}, b_dist={f(self.ball_dist)}, "
+        f"l_dir={f(self.line_dir)}, l_dist={f(self.line_dist)}, "
+        f"Y=({f(gy_dir)},{gy_found}), B=({f(gb_dir)},{gb_found}), "
+        f"pos={self.pos}, btns={btns}, out={out_t}"
+        ")"
+    )
 
 @dataclass(frozen=True)
 class Transition:
