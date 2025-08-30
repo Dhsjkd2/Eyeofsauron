@@ -2,9 +2,13 @@ import gc
 import asyncio
 import threading
 import time
+import sys, pathlib
 from dataclasses import dataclass
 from threading import Lock
-
+# compatability trick
+if __package__ is None or __package__ == "":
+    sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
+    __package__ = "Version1"
 
 UNDERCARRIAGE_PORT = '/dev/ttyUSB0'
 
@@ -43,7 +47,7 @@ try:
             robot_components['data_channel'] = UARTChannel(baud=115200, commport=UNDERCARRIAGE_PORT, robot=robot_components)
             break
         except:
-            tries = tries -1
+            tries = tries - 1
             time.sleep(1)
 except Exception as e:
     print(f"Failed to initialise UART channel. Error: {e}")
@@ -52,7 +56,7 @@ except Exception as e:
 try:
     from components.statedefs import *
     from components.statemachine import *
-    robot_controllers['state_machine'] = StateMachine(initial = DoNothing, robot=robot_components)
+    robot_controllers['state_machine'] = StateMachine(initial = Testing, robot=robot_components)
 except Exception as e:
     print(f"Failed to initialise FSM. Error: {e}")
 
@@ -79,14 +83,14 @@ async def main():
         for controller in robot_controllers.values():
             if hasattr(controller, 'tasks'):
                 for task in controller.tasks:
-                    highlevel_tasks.append(asyncio.create_task(task))
+                    highlevel_tasks.append(asyncio.create_task(task()))
         all_tasks.extend(highlevel_tasks)
         '''Setup vision system tasks'''
         computer_vision_tasks = []
         for cam in robot_vision_system.values():
             if hasattr(cam, 'tasks'):
                 for task in cam.tasks:
-                    computer_vision_tasks.append(asyncio.create_task(task))
+                    computer_vision_tasks.append(asyncio.create_task(task()))
         all_tasks.extend(computer_vision_tasks)
 
         """
@@ -98,8 +102,6 @@ async def main():
         }
         """
         await asyncio.gather(*all_tasks)
-        while True:
-            ...
     except KeyboardInterrupt:
         # first send stop packet
         for task in all_tasks:
