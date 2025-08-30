@@ -40,7 +40,7 @@ try:
     tries = 5
     while (tries != 0):
         try:
-            robot_components['data_channel'] = UARTChannel(commport=UNDERCARRIAGE_PORT)
+            robot_components['data_channel'] = UARTChannel(baud=115200, commport=UNDERCARRIAGE_PORT, robot=robot_components)
             break
         except:
             tries = tries -1
@@ -72,21 +72,21 @@ async def main():
         for component in robot_components.values():
             if hasattr(component, 'tasks'):
                 for task in component.tasks:
-                    background_tasks.append(task)
+                    background_tasks.append(asyncio.create_task(task()))
         all_tasks.extend(background_tasks)
         '''Setup higher-level tasks'''
         highlevel_tasks = []
         for controller in robot_controllers.values():
             if hasattr(controller, 'tasks'):
                 for task in controller.tasks:
-                    highlevel_tasks.append(task)
+                    highlevel_tasks.append(asyncio.create_task(task))
         all_tasks.extend(highlevel_tasks)
         '''Setup vision system tasks'''
         computer_vision_tasks = []
         for cam in robot_vision_system.values():
             if hasattr(cam, 'tasks'):
                 for task in cam.tasks:
-                    computer_vision_tasks.append(task)
+                    computer_vision_tasks.append(asyncio.create_task(task))
         all_tasks.extend(computer_vision_tasks)
 
         """
@@ -102,7 +102,7 @@ async def main():
             ...
     except KeyboardInterrupt:
         # first send stop packet
-        for task in background_tasks:
+        for task in all_tasks:
             task.cancel()
 
 if __name__ == '__main__':

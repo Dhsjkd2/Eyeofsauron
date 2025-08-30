@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field, asdict, replace
 from typing import Any, Dict, Optional, Type
-import Version1.proto.camera_data_pb2 as cam_data
+import proto.camera_data_pb2 as cam_data
 """
 Input data format:
 {

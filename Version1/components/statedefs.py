@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any, Dict, Optional
-from state import State, Transition, DataStruct, GoalData, RobotPos
-import Version1.proto.camera_data_pb2 as cam_data
+from .state import State, Transition, DataStruct, GoalData, RobotPos
+import proto.camera_data_pb2 as cam_data
 
 # Helper stuff
 

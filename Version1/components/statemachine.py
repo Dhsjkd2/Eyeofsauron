@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from time import time
 from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
 
-from state import State, Transition, DataStruct
+from .state import State, Transition, DataStruct
 
 __all__ = ["StateMachine"]
 
