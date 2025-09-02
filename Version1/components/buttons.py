@@ -1,7 +1,7 @@
 from enum import Enum, auto
 from dataclasses import dataclass, field
+from typing import Optional
 
-@dataclass
 class Command(Enum):
     YAW_RESET = auto()
     START_STOP = auto()
@@ -10,7 +10,7 @@ class Command(Enum):
 
 @dataclass(frozen=True)
 class ButtonsEvent:
-    cmd: list[Command]
+    cmd: Optional[list[Command]]
 
 class Buttons:
     def __init__(self):
@@ -23,10 +23,12 @@ class Buttons:
     def decode_buttons(self, bitmask:bytes) -> ButtonsEvent:
         # normalise input
         if isinstance(bitmask, (bytes, bytearray)):
-            raw = bitmask[0]
+            raw = int.from_bytes(bitmask, byteorder='little', signed=False)
         else:
-            raw = bitmask & 0xFF
+            raw = int(bitmask) & 0xFFFFFFFF
         
+        raw &= self.all_mask # keep last 4 bits
+
         # decoded commands
         cmd: list[Command] = []
 
@@ -39,4 +41,4 @@ class Buttons:
         if raw & self.sw4_bit:
             cmd.append(Command.SWITCH_4)
         
-        return ButtonsEvent(cmd=cmd)
+        return ButtonsEvent(cmd=cmd if cmd else None)

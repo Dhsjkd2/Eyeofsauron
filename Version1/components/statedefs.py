@@ -78,7 +78,7 @@ class Testing(State):
     def enter(self, ctx, **data) -> None: 
         try:
             from .buttons import ButtonsEvent
-            self.button_commands = ButtonsEvent()
+            self.button_commands = ButtonsEvent(cmd=None)
         except Exception as e:
             print(f"Failed to import buttons in state, cannot decode switches. Error: {e}")
         return None
@@ -98,8 +98,10 @@ class Testing(State):
         with data_lock:
             # check buttons states
             self.button_commands = ctx['buttons'].decode_buttons(data_struct.buttons)
-            for command in self.button_commands.cmd:
-                ...
+            if not self.button_commands.cmd:
+                # ignore if no commands (none)
+                for command in self.button_commands.cmd:
+                    ...
 
             # set movement command
             data_struct.output = cam_data.UndercarriageCMD()
