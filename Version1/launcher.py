@@ -52,6 +52,13 @@ try:
 except Exception as e:
     print(f"Failed to initialise UART channel. Error: {e}")
 
+''' Initialise'''
+try:
+    from components.buttons import Buttons
+    robot_components['buttons'] = Buttons()
+except Exception as e:
+    print(f"Failed to initialise buttons. Error: {e}")
+
 ''' Initialise FSM '''
 try:
     from components.statedefs import *
