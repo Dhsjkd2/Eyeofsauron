@@ -75,7 +75,13 @@ class PushingState(State):
 # States testing
 
 class Testing(State):
-    def enter(self, ctx, **data) -> None: return None
+    def enter(self, ctx, **data) -> None: 
+        try:
+            from .buttons import ButtonsEvent
+            self.button_commands = ButtonsEvent()
+        except Exception as e:
+            print(f"Failed to import buttons in state, cannot decode switches. Error: {e}")
+        return None
     def exit(self, ctx) -> None: return None
     def update(self, ctx, **data) -> Optional[Transition]:
         # validate CTX
@@ -88,8 +94,14 @@ class Testing(State):
         # else grab the data from it
         data_lock = ctx['data_lock']
         data_struct = ctx['data_struct']
-        # logic here
+        
         with data_lock:
+            # check buttons states
+            self.button_commands = ctx['buttons'].decode_buttons(data_struct.buttons)
+            for command in self.button_commands.cmd:
+                ...
+
+            # set movement command
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = float(data_struct.ball_dir)

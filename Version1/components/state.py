@@ -29,7 +29,7 @@ class RobotPos:
 @dataclass
 class DataStruct:
   # ---- robot info ----
-  buttons: bytes = '\xFF'
+  buttons: bytes = '\xFFFFFFFF'
   yaw: float = -1.0
   has_ball: bool = False
   ball_exists: bool = False
