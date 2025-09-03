@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 from .state import State, Transition, DataStruct, GoalData, RobotPos
 import proto.camera_data_pb2 as cam_data
+import math
 
 # Helper stuff
 
@@ -106,10 +107,10 @@ class Testing(State):
             # set movement command
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = float(data_struct.ball_dir)
+            data_struct.output.move_dir = float(data_struct.ball_dir) if (float(data_struct.ball_dir) != -1.0) else -1.0
             data_struct.output.move_pwr = 0.2
-            data_struct.output.x_comp = 0
-            data_struct.output.y_comp = 0
+            data_struct.output.x_comp = float(math.sin(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
+            data_struct.output.y_comp = float(math.cos(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
