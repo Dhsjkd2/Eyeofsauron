@@ -194,7 +194,7 @@ class UARTChannel:
                 try:
                     # write
                     try:
-                        data = await self.tx_queue.get()
+                        data = await asyncio.wait_for(self.tx_queue.get(), timeout=0.05)
                     except:
                         ...
                     if(self.comm_port.is_open and data):
