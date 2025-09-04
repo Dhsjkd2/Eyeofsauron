@@ -108,18 +108,18 @@ class UARTChannel:
             return # return an error if the port isn't open
         try:
             while True:
-                start_byte = self.comm_port.read(1)
+                start_byte = self.comm_port.read(size=1)
                 if start_byte != b'\xAA':
                     continue
                 else:
                     break
-            pb_len_raw = self.comm_port.read(1)
+            pb_len_raw = self.comm_port.read(size=1)
             if len(pb_len_raw) != 1:
                 raise IOError("Failed to read pb length")
             pb_len = pb_len_raw[0]
 
-            data = self.comm_port.read(pb_len)
-            checksum = self.comm_port.read(1)
+            data = self.comm_port.read(size=pb_len)
+            checksum = self.comm_port.read(size=1)
             calculated_checksum = self.get_crc(0, data)
             if(checksum != calculated_checksum):
                 raise ValueError(f"Checksum mismatch. Calculated: {calculated_checksum}. Got: {checksum}")
@@ -193,30 +193,33 @@ class UARTChannel:
             while True:
                 try:
                     # write
-                    data = await self.tx_queue.get()
-                    if(self.comm_port.is_open):
+                    try:
+                        data = await self.tx_queue.get()
+                    except:
+                        ...
+                    if(self.comm_port.is_open and data):
                         await asyncio.to_thread(self.comm_port.write, data)
                         await asyncio.to_thread(self.comm_port.flush)
                         self.tx_queue.task_done()
                     # read
                     if self.comm_port.in_waiting > 0:
-                        await self.uart_comms_read()
+                        await asyncio.to_thread(self.uart_comms_read)
                         # telemetrics
                         print(f"Data from undercarriage: yaw: {self.rx_data.yaw}, line direction: {self.rx_data.line_dir}, line distance: {self.rx_data.line_dist}")
                         # update main struct 
-                        with self.data_lock:
-                            self.output_struct.line_dir = self.rx_data.line_dir
-                            self.output_struct.line_dist = self.rx_data.line_dist
-                            self.output_struct.yaw = self.rx_data.yaw
-                            self.output_struct.buttons = self.rx_data.button_states
-                    else:
-                        continue
-                except asyncio.QueueEmpty:
-                    ...
-        except Exception as e:
-            print(f"Error: {e}")
-            self.comm_port.reset_input_buffer()
-            self.comm_port.reset_output_buffer()
+                        if self.rx_data is not None:
+                            with self.data_lock:
+                                self.output_struct.line_dir = float(self.rx_data.line_dir)
+                                self.output_struct.line_dist = float(self.rx_data.line_dist)
+                                self.output_struct.yaw = float(self.rx_data.yaw)
+                                self.output_struct.buttons = self.rx_data.button_states
+                    await asyncio.sleep(0.001)
+                except Exception as e:
+                    #print(f"Error: {e}")
+                    self.comm_port.reset_input_buffer()
+                    self.comm_port.reset_output_buffer()
+        except asyncio.CancelledError:
+            ...
 
     async def tx_helper(self):
         while True:
