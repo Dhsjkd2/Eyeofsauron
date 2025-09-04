@@ -108,9 +108,9 @@ class Testing(State):
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = float(data_struct.ball_dir) if (float(data_struct.ball_dir) != -1.0) else -1.0
-            data_struct.output.move_pwr = 0.2
-            data_struct.output.x_comp = float(math.sin(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
-            data_struct.output.y_comp = float(math.cos(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
+            data_struct.output.move_pwr = 0.4
+            data_struct.output.x_comp = 0.4 * float(math.sin(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
+            data_struct.output.y_comp = 0.4 * float(math.cos(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
