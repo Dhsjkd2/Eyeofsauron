@@ -134,6 +134,7 @@ class Testing(State):
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
+            data_struct.output.desired_yaw = float(90.0) # haven't added goal aiming yet...
             #print(float(360 - (data_struct.ball_dir)) if (float(data_struct.ball_dir) != -1.0) else -1.0)
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None

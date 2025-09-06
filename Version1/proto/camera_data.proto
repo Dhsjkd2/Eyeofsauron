@@ -33,6 +33,7 @@ message UndercarriageCMD {
     bool running = 7; // stop the motors
     float desired_threshold = 8; // -1.0f if not needed, otherwise the threshold to set for the line sensor
     int32 PID_target = 9;
+    float desired_yaw = 10;
 }
 /*
 typedef enum {
