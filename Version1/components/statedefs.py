@@ -88,7 +88,7 @@ class Testing(State):
         # validate CTX
         if not ctx:
             raise Warning("Global data struct not passed in")
-        if 'data_struct' not in ctx:
+        if 'output_struct' not in ctx:
             raise AttributeError("Cannot find global data struct")
         if 'data_lock' not in ctx:
             raise AttributeError("Cannot find global data lock")

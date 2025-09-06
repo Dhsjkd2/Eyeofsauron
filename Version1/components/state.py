@@ -33,8 +33,8 @@ class DataStruct:
   yaw: float = -1.0
   has_ball: bool = False
   ball_exists: bool = False
-  ball_dir: Optional[float] = None
-  ball_dist: float = float("inf")
+  ball_dir: float = float(-1.0)
+  ball_dist: float = float(0.0)
   line_dir: Optional[float] = None
   line_dist: Optional[float] = None
   goal_yellow: GoalData = field(default_factory=GoalData)
