@@ -95,25 +95,46 @@ class Testing(State):
         # else grab the data from it
         data_lock = ctx['data_lock']
         data_struct = ctx['data_struct']
-        
-        with data_lock:
-            # check buttons states
-            self.button_commands = ctx['buttons'].decode_buttons(data_struct.buttons)
-            if not self.button_commands.cmd:
-                # ignore if no commands (none)
-                for command in self.button_commands.cmd:
-                    ...
+        # logic here
+        ball_dist = 0
+        ball_dir = -1
 
-            # set movement command
+        with data_lock:
+            ball_dist = data_struct.ball_dist
+            ball_dir = data_struct.ball_dir
+
+            
+        
+        
+        direction = (ball_dir + 90) % 360
+
+        constant = 1 - 0.15 * (1 - (ball_dir / 1000))
+        direction = (direction + (ball_dir * constant) - ball_dir) % 360  # wrap safely
+        
+        if 85 < direction < 95:
+            movedir = float(direction) if (float(ball_dir) != -1.0) else -1.0
+            xcomp = 0.4 * float(math.cos(math.radians(direction))) if (direction != -1) else 0
+            ycomp = 0.4 * float(math.sin(math.radians(direction))) if (direction != -1) else 0
+
+        else:
+            movedir = float((direction)) if (float(ball_dir) != -1.0) else -1.0
+            xcomp = 0.4 * float(math.cos(math.radians(direction))) if (direction != -1) else 0
+            ycomp = 0.4 * float(math.sin(math.radians(direction))) if (direction != -1) else 0
+
+
+        print(round(direction, 2), round(ball_dir, 2), round(constant, 4))
+
+        with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = float(data_struct.ball_dir) if (float(data_struct.ball_dir) != -1.0) else -1.0
-            data_struct.output.move_pwr = 0.4
-            data_struct.output.x_comp = 0.4 * float(math.sin(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
-            data_struct.output.y_comp = 0.4 * float(math.cos(math.radians(data_struct.ball_dir))) if (float(data_struct.output.move_dir) != -1.0) else 0.0
+            data_struct.output.move_dir = movedir
+            data_struct.output.move_pwr = 0.1
+            data_struct.output.x_comp = xcomp 
+            data_struct.output.y_comp = ycomp
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
+            #print(float(360 - (data_struct.ball_dir)) if (float(data_struct.ball_dir) != -1.0) else -1.0)
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True

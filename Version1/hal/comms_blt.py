@@ -1,6 +1,7 @@
 import asyncio, socket, contextlib, subprocess, os, time
 from enum import Enum, IntEnum
 from typing import Optional, Dict, Tuple, List
+from sh import bluetoothctl
 
 AF_BT = getattr(socket, "AF_BLUETOOTH", 31)
 BTPROTO_RFCOMM = getattr(socket, "BTPROTO_RFCOMM", 3)
@@ -33,6 +34,9 @@ class BLTChannel:
         self.tasks = []
         self.callbacks_rx = []
         self.callbacks_tx = []
+        # Each client has their own asyncio queue for data transmission
+        self.debug_queue = asyncio.Queue(maxsize=10)
+        self.client_data_queues = list[asyncio.Queue]
     
     async def start(self):
         ...
@@ -49,7 +53,15 @@ class BLTChannel:
     async def client_rx(self):
         try:
             while True:
-                data = await self.
+                # RX part
+
+                for rx_callback in self.callbacks_rx:
+                    rx_callback()
+
+                # TX part
+
+                for tx_callback in self.callbacks_tx:
+                    tx_callback()
         except:
             pass
     
@@ -57,6 +69,7 @@ class BLTChannel:
         """
         Appends a callback function to the list.
         These functions are executed on successful RX
+        These must not be blocking otherwise it will cause the loop to slow down
         """
         self.callbacks_rx.append(callback)
     
@@ -64,10 +77,11 @@ class BLTChannel:
         """
         Appends a callback function to the list.
         These functions are executed on successful TX
+        These must not be blocking otherwise it will cause the loop to slow down
         """
         self.callbacks_tx.append(callback)
     
-    def clr_callback(self):
+    def clr_callbacks(self):
         """
         Removes all RX and TX callback functions
         """
