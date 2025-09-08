@@ -21,7 +21,7 @@ class CameraManager:
 
         # You can also set camera controls here if needed
         self.picam2.set_controls({
-            "AfMode": 0, "LensPosition": 14,
+            "AfMode": 0, "LensPosition": 12,
             "AeEnable": False, "ExposureTime": 7500, "AnalogueGain": 3,
             "Contrast": 1, "Saturation": 1.5, "Sharpness": 1
         })
