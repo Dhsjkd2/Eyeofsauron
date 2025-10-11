@@ -1,0 +1,12 @@
+{
+  "name": "sauronlink",
+  "version": "1.0.0",
+  "description": "GUI used for controlling a Raspberry Pi 5 running the Eye of Sauron firmware developed by Robocup soccer open team I4C",
+  "license": "MIT",
+  "author": "Joseph Cheng",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \\\"Error: no test specified\\\" && exit 1"
+  }
+}
