@@ -10,9 +10,14 @@ const createWindow = () => {
     height: 600,
     icon,
     show: false,
+    webPreferences: {
+      nodeIntegration: true,
+      contextIsolation: false,
+      preload: path.join(__dirname, 'preload.js')
+    }
   });
 
-  win.loadFile(path.join(__dirname, 'test.html'));
+  win.loadFile(path.join(__dirname, 'app/pages/index.html'));
   win.once('ready-to-show', () => win.show());
 }
 
