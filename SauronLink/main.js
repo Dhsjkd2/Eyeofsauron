@@ -17,8 +17,22 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
+      sandbox: false,
       preload: preloadPath,
     },
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    return {
+      action: 'allow',
+      overrideBrowserWindowOptions: {
+        webPreferences: {
+          contextIsolation: true,
+          nodeIntegration: false,
+          sandbox: false,
+          preload: preloadPath,
+        }
+      }
+    };
   });
 
   win.loadFile(path.join(__dirname, 'app/pages/index.html'));
@@ -28,10 +42,19 @@ function createWindow() {
 ipcMain.handle('get-app-version', () => app.getVersion());
 
 app.whenReady().then(() => {
-  if (process.platform === 'win32') app.setAppUserModelId('com.i4c.SauronLink');
   createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
 });
+
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
+ipcMain.on('preload-alive', (event, payload) => {
+  console.log('[main] ✅ Preload executed:', payload);
+});
+
+
