@@ -9,5 +9,5 @@ include_directories(lib)
 
 
 add_executable(${PROJECT_NAME}
-                main.c
-                lib/)
+                src/main.c
+                lib/server.c)

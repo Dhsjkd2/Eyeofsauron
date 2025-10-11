@@ -1,7 +1,7 @@
 *,
 *::before,
 *::after { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { margin: 0; padding: 0; height: 100%;}
 body, h1, h2, h3, h4, h5, h6, p, ul, ol, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 img, svg, video, canvas { display: block; max-width: 100%; }
@@ -347,3 +347,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
   opacity: 0.55;
   transition: opacity 0.3s ease;
 }
+
+/* your top bar element */
+.navbar { -webkit-app-region: drag; }
+button, a, input { -webkit-app-region: no-drag; } /* keep controls clickable */
