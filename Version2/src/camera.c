@@ -244,3 +244,16 @@ void destroy_camera(void){
         cameraComponent = NULL;
     }
 }
+
+void camera_start_recording(void){
+    for(;;){
+        if(mmal_port_set_boolean(, MMAL_PARAMETER_CAPTURE, MMAL_TRUE) != MMAL_SUCCESS){
+            // Handle error
+        }
+
+        for(;;){
+            // Don't hog CPU
+            vcos_sleep(10000);
+        }
+    }
+}

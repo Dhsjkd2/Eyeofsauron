@@ -4,7 +4,7 @@
 void init_camera();
 
 // Sets camera into recording mode to continuously capture frames
-void camera_start_recording();
+void camera_start_recording(void);
 
 // Captures the current frame and returns it
 void camera_capture_frame();
