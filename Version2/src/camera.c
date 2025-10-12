@@ -187,11 +187,16 @@ static MMAL_STATUS_T create_camera_component(){
 }
 
 static void camera_buffer_callback(MMAL_PORT_T *port, MMAL_BUFFER_HEADER_T *buffer){
-
+    // should be used to push the frame to the processing 
 }
 
 
 void init_camera(){
+    /*
+    To-do:
+    1. Add config file parser (to set-up camera preferences)
+    2. 
+    */
     bcm_host_init();
 
     // more init (set-up camera parameters, etc.)
@@ -199,6 +204,38 @@ void init_camera(){
     get_sensor_defaults();
 
     create_camera_component();
+
+    MMAL_STATUS_T status;
+
+    status = mmal_port_enable(, camera_buffer_callback);
+
+    if(status != MMAL_SUCCESS){
+        vcos_log_error("Failed to enable camera video port");
+        goto error;
+    }
+
+    // Send all the buffers to the camera video port
+    {
+        int num = mmal_queue_length(camera_pool->queue);
+        int q;
+        for(q=0; q<num; q++){
+            MMAL_BUFFER_HEADER_T *buffer = mmal_queue_get(camera_pool->queue);
+
+            if(!buffer){
+                vcos_log_error("Unable to get a required buffer %d from pool queue", q);
+            }
+
+            if(mmal_port_send_buffer(, buffer) != MMAL_SUCCESS){
+                vcos_log_error("Unable to send a buffer to camera video port (%d)", q);
+            }
+        }
+    }
+
+    return;
+
+    error:
+    // Cleanup
+
 }
 
 void destroy_camera(void){
