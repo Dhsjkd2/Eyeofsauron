@@ -122,7 +122,14 @@ static MMAL_STATUS_T create_camera_component(){
         };
         mmal_port_parameter_set(camera_video_port, &fps_range.hdr);
     }
-
+    // RGB format:
+    format->encoding = mmal_util_rgb_order_fixed(camera_still_port) ? MMAL_ENCODING_RGB24 : MMAL_ENCODING_BGR24;
+    format->encoding_variant = 0;
+    // YUV format:
+    /*
+    format->encoding = MMAL_ENCODING_I420;
+    format->encoding_variant = MMAL_ENCODING_I420;
+    */
     format->es->video.width = VCOS_ALIGN_UP(state->common_settings.width, 32);
     format->es->video.height = VCOS_ALIGN_UP(state->common_settings.height, 16);
     format->es->video.crop.x = 0;
@@ -175,5 +182,28 @@ static MMAL_STATUS_T create_camera_component(){
         mmal_component_destroy(camera);
         camera = NULL;
         return status;
+    }
+    return status;
+}
+
+static void camera_buffer_callback(MMAL_PORT_T *port, MMAL_BUFFER_HEADER_T *buffer){
+
+}
+
+
+void init_camera(){
+    bcm_host_init();
+
+    // more init (set-up camera parameters, etc.)
+
+    get_sensor_defaults();
+
+    create_camera_component();
+}
+
+void destroy_camera(void){
+    if(cameraComponent){
+        mmal_component_destroy(cameraComponent);
+        cameraComponent = NULL;
     }
 }
