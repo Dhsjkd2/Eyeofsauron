@@ -9,5 +9,5 @@ include_directories(lib)
 
 
 add_executable(${PROJECT_NAME}
-                src/main.c
-                lib/server.c)
+                src/main.c src/server.c src/camera.c
+)

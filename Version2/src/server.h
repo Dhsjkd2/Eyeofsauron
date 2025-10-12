@@ -15,4 +15,5 @@
     #include <arpa/inet.h>
 #endif
 
+void init_server(int port, );
 
