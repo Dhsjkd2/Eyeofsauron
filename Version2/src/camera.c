@@ -239,7 +239,15 @@ void init_camera(){
 }
 
 void destroy_camera(void){
-    if(cameraComponent){
+    // Stop recording first
+    if(mmal_port_parameter_set_boolean(, MMAL_PARAMETER_CAPTURE, MMAL_FALSE) != MMAL_SUCCESS){
+        // Handle error
+
+    }
+    check_disable_port();
+    // Free up camera resources
+    if(cameraComponent != NULL){
+        mmal_component_disable(cameraComponent);
         mmal_component_destroy(cameraComponent);
         cameraComponent = NULL;
     }
