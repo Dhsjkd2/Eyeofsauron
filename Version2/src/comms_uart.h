@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+
 #ifdef _WIN32
     #include <windows.h>
 
@@ -21,6 +22,7 @@
     #include <termios.h>
     #include <unistd.h>
     #include <string.h> 
+    #include <pthread.h>
 
     // Initialises the UART port via a USB port 
     void init_uart();
