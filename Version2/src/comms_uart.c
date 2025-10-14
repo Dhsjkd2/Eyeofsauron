@@ -1,5 +1,8 @@
 #include <comms_uart.h>
 #include <log/log.h>
+#include <nanopb/pb.h>
+#include <nanopb/pb_common.h>
+#include <nanopb/pb_decode.h>
 
 #if defined(_WIN32)
 
@@ -62,6 +65,61 @@
         }
     }
 
+    // Thread worker
+
+    static void* uart_channel(void* arg){
+        log_info("Starting main UART task");
+        /*
+        Takes in the file descriptor for the opened serial port
+        */
+        int fd = *(int*) arg;
+
+        for(;;){
+            // Check for cancel requests
+            pthread_testcancel();
+
+            // Read
+            uint8_t start_byte = 0;
+            read(fd, &start_byte, 1);
+
+            if(start_byte != 0xAA){
+                continue;
+            }
+
+            uint8_t packet_len = 0;
+            read(fd, &packet_len, 1);
+
+            uint8_t data[packet_len];
+            read(fd, &data[0], packet_len);
+
+            uint8_t recv_checksum = 0;
+            uint8_t calculated_checksum = 0;
+
+            read(fd, &recv_checksum, 1);
+            calculated_checksum = ;
+
+            if(recv_checksum != calculated_checksum){
+                // Flush input buffer if checksums don't match
+                log_error("Checksum mistmatch! Got: 0x%2x, Calculated: 0x%2x" recv_checksum, calculated_checksum);
+                tcflush(fd, TCIFLUSH);
+                continue;
+            }
+
+            // if no errors, proceed to decode PB packet
+            pb_istream_t stream = pb_istream_from_buffer(data, packetlen);
+
+            if(!pb_decode(&stream, )){
+                log_error("Failed to decode packet from undercarriage! Error: %s", PB_GET_ERROR(&stream));
+            }
+
+
+            // Write
+            // No need to encode + construct packet, just pop from queue and send
+
+            // Check amount of elements in queue. If >0, send all of the packets. Else, continue
+        }
+    }
+
     void init_uart(){
         serial_port = open("/dev/ttyUSB0", O_RDWR | O_NOCTTY | O_SYNC);
 
@@ -78,14 +136,26 @@
         set_port_attribs(serial_port, B115200, 0);
         set_blocking(serial_port, 0);
 
+        // Once init done, create Pthread with RX/TX worker 
+        int status = pthread_create();
 
+        if(status != 0){
+            log_error("Failed to create TX/RX thread! Error: %s", strerror(status));
+            goto error:
+        }else{
+            pthread_setname_np();
+        }
+        log_info("Successfully initialised UART channel!");
 
         error:
         
     }
 
     void close_uart(){
+        // Cancel the worker thread first
 
+
+        close(serial_port);
     }
 
     void set_comm_data(){
