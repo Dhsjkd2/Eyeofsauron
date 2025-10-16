@@ -9,6 +9,7 @@ include_directories(lib)
 
 
 add_executable(${PROJECT_NAME}
-                src/main.c src/server.c src/camera.c lib/log/log.c
+                src/main.c src/server.c src/camera.c lib/log/log.c src/comms_uart.c
                 lib/nanopb/pb_common.c lib/nanopb/pb_decode.c lib/nanopb/pb_encode.c
+                lib/rpa_queue/rpa_queue.c
 )

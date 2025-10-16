@@ -1,8 +1,12 @@
+#include <stdlib.h>
 #include <comms_uart.h>
 #include <log/log.h>
 #include <nanopb/pb.h>
 #include <nanopb/pb_common.h>
 #include <nanopb/pb_decode.h>
+#include <rpa_queue/rpa_queue.h>
+
+#define MAX_PACKET_SIZE 256
 
 #if defined(_WIN32)
 
@@ -11,6 +15,10 @@
 #elif defined(__linux__)
 
     static int serial_port;
+    static rpa_queue_t tx_queue;
+    static rpa_queue_t rx_queue;
+    static pthread_t thread_handle;
+    static const pthread_attr_t thread_config = {0};
 
     // Following 2 taken from https://stackoverflow.com/questions/6947413/how-to-open-read-and-write-from-serial-port-in-c
     
@@ -136,19 +144,28 @@
         set_port_attribs(serial_port, B115200, 0);
         set_blocking(serial_port, 0);
 
+        // Initialise TX/RX queues
+        if(!rpa_queue_create(&tx_queue, MAX_PACKET_SIZE * 5) && !rpa_queue_create(&rx_queue, MAX_PACKET_SIZE * 5)){
+            log_error("Failed to create TX queue!");
+            goto error;
+        }
+
         // Once init done, create Pthread with RX/TX worker 
-        int status = pthread_create();
+        int status = pthread_create(&thread_handle, &thread_config, uart_channel, &serial_port);
 
         if(status != 0){
             log_error("Failed to create TX/RX thread! Error: %s", strerror(status));
             goto error:
         }else{
-            pthread_setname_np();
+            if(pthread_setname_np(thread_handle, "UART task") != 0){
+                log_error("Failed to set name of UART thread! (Non fatal)");
+            }
         }
         log_info("Successfully initialised UART channel!");
 
         error:
-        
+        // Error handling
+        exit();
     }
 
     void close_uart(){
