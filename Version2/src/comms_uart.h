@@ -1,13 +1,5 @@
 #pragma once
 
-#include <stdio.h>
-
-
-typedef struct {
-    ...
-}uart_data_t;
-
-
 #ifdef _WIN32
     #include <windows.h>
 

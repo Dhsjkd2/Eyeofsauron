@@ -7,6 +7,10 @@
 #include <rpa_queue/rpa_queue.h>
 
 #define MAX_PACKET_SIZE 256
+#define MAX_TRIES_PACKET 5
+
+#define UART_LOCK pthread_mutex_lock(&uart_mutex);
+#define UART_UNLOCK pthread_mutex_unlock(&uart_mutex);
 
 #if defined(_WIN32)
 
@@ -14,11 +18,26 @@
 
 #elif defined(__linux__)
 
+    /*
+
+    Design documentation:
+
+    This library will (after calling the init function) spawn a thread that will handle ALL the RX/TX via the USB port to the undercarriage.
+    This is to ensure that there are no mutexes needed on the actual file descriptor which is used to send data via the serial port. All data 
+    is stored in a queue which, in every loop, will be taken out by the thread and sent / recieved. Simultaneously, another thread (not in this file)
+    will remove data from the RX queue and process it and store it in the global structure.
+
+    */
+
+    // Static variables
     static int serial_port;
     static rpa_queue_t tx_queue;
     static rpa_queue_t rx_queue;
     static pthread_t thread_handle;
     static const pthread_attr_t thread_config = {0};
+
+    // Shared
+    pthread_mutex_t uart_mutex = NULL;
 
     // Following 2 taken from https://stackoverflow.com/questions/6947413/how-to-open-read-and-write-from-serial-port-in-c
     
@@ -73,7 +92,7 @@
         }
     }
 
-    // Thread worker
+    // Thread worker task
 
     static void* uart_channel(void* arg){
         log_info("Starting main UART task");
@@ -115,16 +134,33 @@
 
             // if no errors, proceed to decode PB packet
             pb_istream_t stream = pb_istream_from_buffer(data, packetlen);
+            int tries = 0;
 
             if(!pb_decode(&stream, )){
                 log_error("Failed to decode packet from undercarriage! Error: %s", PB_GET_ERROR(&stream));
+            }else{
+                retry:
+                // To-do, make sure that the size is consistent from packet to packet.
+                if(!rpa_queue_trypush()){
+                    // Don't block here for too long. Max tries can be defined via the macro
+                    if(tries < MAX_TRIES_PACKET){
+                        goto retry;
+                    }
+                }
             }
 
 
             // Write
-            // No need to encode + construct packet, just pop from queue and send
-
-            // Check amount of elements in queue. If >0, send all of the packets. Else, continue
+            UART_LOCK
+            if(!rpa_queue_empty(&tx_queue)){
+                int num_packets = rpa_queue_size(&tx_queue);
+                for(int i = 0; i < num_packets; i++){
+                    // Changed logic. To maintain consistent size, store the raw struct
+                    // Encode + send here
+                    
+                }
+            }
+            UART_UNLOCK
         }
     }
 
@@ -150,6 +186,12 @@
             goto error;
         }
 
+        // Initialise UART mutex
+        if(uart_mutex == NULL){
+            pthread_mutex_init(&uart_mutex, NULL); // default attributes (don't care)
+        }
+        
+
         // Once init done, create Pthread with RX/TX worker 
         int status = pthread_create(&thread_handle, &thread_config, uart_channel, &serial_port);
 
@@ -169,13 +211,23 @@
     }
 
     void close_uart(){
+        log_info("Closing UART channel");
         // Cancel the worker thread first
+        pthread_cancel(thread_handle);
 
+        // Destroy the queues
+        rpa_queue_destroy(&rx_queue);
+        rpa_queue_destroy(&tx_queue);
 
+        // Free queue memory
+        rpa_queue_free(&rx_queue);
+        rpa_queue_free(&tx_queue);
+
+        // Finally, close the serial port
         close(serial_port);
     }
 
-    void set_comm_data(){
+    void set_comm_data(void* data){
 
     }
 
