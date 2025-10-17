@@ -191,12 +191,24 @@ static void camera_buffer_callback(MMAL_PORT_T *port, MMAL_BUFFER_HEADER_T *buff
 }
 
 
-void init_camera(){
+void init_camera(camera_endpoint_t camera_endpoint){
     /*
     To-do:
     1. Add config file parser (to set-up camera preferences)
     2. 
     */
+    switch(camera_endpoint){
+        case camera_front:
+            // Set front camera parameters + port
+            break;
+        case camera_mirror:
+            // Set mirror camera parameters + port
+            break;
+        default:
+            // Set mirror camera parameter + port (assume no front camera)
+            break;
+    }
+
     bcm_host_init();
 
     // more init (set-up camera parameters, etc.)

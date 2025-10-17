@@ -1,7 +1,12 @@
 #pragma once
 
+typedef enum {
+    camera_front = 0,
+    camera_mirror = 1,
+}camera_endpoint_t;
+
 // Set up the camera and necessary resources
-void init_camera();
+void init_camera(camera_endpoint_t camera_endpoint);
 
 // Sets camera into recording mode to continuously capture frames
 void camera_start_recording(void);
