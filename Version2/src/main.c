@@ -6,6 +6,13 @@
 #include <server.h>
 #include <comms_uart.h>
 
+static void* main_thread(void* arg){
+    
+    for(;;){
+        
+    }
+}
+
 int main(int argc, char *argv[]) {
     // Init everything
     
