@@ -138,12 +138,13 @@
             pb_istream_t stream = pb_istream_from_buffer(data, packetlen);
             int tries = 0;
 
-            if(!pb_decode(&stream, )){
+            UndercarriageInfo rx_packet;
+
+            if(!pb_decode(&stream, UndercarriageInfo_msg, &rx_packet)){
                 log_error("Failed to decode packet from undercarriage! Error: %s", PB_GET_ERROR(&stream));
             }else{
                 retry:
-                // To-do, make sure that the size is consistent from packet to packet.
-                if(!rpa_queue_trypush()){
+                if(!rpa_queue_trypush(&rx_queue, (void*) &rx_packet)){
                     // Don't block here for too long. Max tries can be defined via the macro
                     if(tries < MAX_TRIES_PACKET){
                         goto retry;
@@ -259,8 +260,15 @@
         close(serial_port);
     }
 
-    void set_comm_data(void* data){
+    void set_comm_data(UndercarriageCMD* cmd){
+        /*
+        Pushes a packet to the internal buffer to be sent via UART
 
+        This function will block
+        */
+        if(!rpa_queue_push(&tx_queue, (void*) cmd)){
+            log_error("TX queue full! Dropping packet...");
+        }
     }
 
 #endif
