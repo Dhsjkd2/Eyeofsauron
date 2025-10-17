@@ -5,6 +5,7 @@
 #include <string.h>
 #include <memory.h>
 #include <sysexits.h>
+#include <cjson/cJSON.h>
 
 #include <sys/types.h>
 #include <sys/socket.h>
