@@ -4,9 +4,11 @@
 #include <nanopb/pb.h>
 #include <nanopb/pb_common.h>
 #include <nanopb/pb_decode.h>
+#include <nanopb/undercarriage.pb.h>
 #include <rpa_queue/rpa_queue.h>
 
 #define MAX_PACKET_SIZE 256
+#define MAX_QUEUE_SIZE 6
 #define MAX_TRIES_PACKET 5
 
 #define UART_LOCK pthread_mutex_lock(&uart_mutex);
@@ -154,10 +156,40 @@
             UART_LOCK
             if(!rpa_queue_empty(&tx_queue)){
                 int num_packets = rpa_queue_size(&tx_queue);
+                // Realistically the loop is really bad (makes critical section long), but for now it's okay
                 for(int i = 0; i < num_packets; i++){
                     // Changed logic. To maintain consistent size, store the raw struct
                     // Encode + send here
+                    UndercarriageCMD * cmd;
+                    if(!rpa_queue_pop(&tx_queue, (void**) &cmd)){
+                        log_error("Failed to pop packet from TX queue! Skipping this one...");
+                        continue;
+                    }
+
+                    // Encode
+                    uint8_t tx_buffer[MAX_PACKET_SIZE];
+                    pb_ostream_t ostream = pb_ostream_from_buffer(tx_buffer, MAX_PACKET_SIZE);
+
+                    if(!pb_encode(&ostream, UndercarriageCMD_msg, cmd)){
+                        log_error("Failed to encode packet for undercarriage! Error: %s", PB_GET_ERROR(&ostream));
+                        continue;
+                    }
+
+                    // Send via UART
+                    uint8_t output_buffer[MAX_PACKET_SIZE];
+
+                    output_buffer[0] = 0xAA; // Start byte
+                    output_buffer[1] = ostream.bytes_written; // Packet length
+                    memcpy(&output_buffer[2], tx_buffer, ostream.bytes_written); // Data
+                    // Calculate checksum
+                    output_buffer[2 + ostream.bytes_written] = 0; // Placeholder for checksum
+                    output_buffer[3 + ostream.bytes_written] = 0x0A; // End byte
                     
+                    ssize_t bytes_written = write(fd, output_buffer, 4 + ostream.bytes_written);
+                    if(bytes_written < 0){
+                        log_error("Failed to write packet to undercarriage! Error: %s", strerror(errno));
+                        continue;
+                    }
                 }
             }
             UART_UNLOCK
@@ -181,7 +213,7 @@
         set_blocking(serial_port, 0);
 
         // Initialise TX/RX queues
-        if(!rpa_queue_create(&tx_queue, MAX_PACKET_SIZE * 5) && !rpa_queue_create(&rx_queue, MAX_PACKET_SIZE * 5)){
+        if(!rpa_queue_create(&tx_queue, MAX_QUEUE_SIZE * sizeof(UndercarriageCMD)) && !rpa_queue_create(&rx_queue, MAX_QUEUE_SIZE * sizeof(UndercarriageInfo))){
             log_error("Failed to create TX queue!");
             goto error;
         }
