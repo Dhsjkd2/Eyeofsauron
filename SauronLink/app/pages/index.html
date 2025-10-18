@@ -2,46 +2,423 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>SauronLink</title>
+
+  <!-- Your base theme tokens -->
   <link rel="stylesheet" href="../style.css" />
   <link rel="icon" href="../assets/SauronLink.ico" />
+
   <style>
-    body {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      background: var(--bg);
+    /* Layout */
+    .wrap {
+      display: grid;
+      grid-template-columns: 1fr 360px;            /* main | right panel */
+      gap: var(--space-4);
+      width: min(1200px, 95vw);
+      margin: 0 auto;
+      padding: var(--space-4);
     }
-    .welcome {
-      text-align: center;
+    .main {
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: var(--space-4);
+    }
+
+    /* Cards */
+    .card {
       background: var(--bg-elev);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: var(--space-8);
-      box-shadow: var(--shadow);
-      max-width: 380px;
-      width: 90%;
+      box-shadow: var(--shadow-sm);
+      padding: var(--space-5);
     }
-    .welcome h1 {
-      font-size: 1.8rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: var(--space-4);
+    .card-header { margin-bottom: var(--space-3); }
+    .card-title { font-weight: 700; }
+
+    /* Video */
+    .video-card {
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: var(--space-3);
+      aspect-ratio: 16/9;
     }
-    .welcome p {
-      color: var(--text-muted);
-      margin-bottom: var(--space-6);
+    .video-card img, .video-card video {
+      width: 100%; height: 100%; object-fit: cover; background: #000;
+      border-radius: calc(var(--radius) - 8px);
     }
-    .welcome .input {
-      margin-bottom: var(--space-5);
+
+    /* Console log */
+    .log-card pre {
+      height: 180px; margin: 0; overflow: auto;
+      background: #0b0c0f; color: #e7e7e7;
+      padding: var(--space-4);
+      border-radius: calc(var(--radius) - 8px);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 12.5px; line-height: 1.4;
     }
+    /* Optional: hide scrollbar but allow scroll */
+    #log { scrollbar-width: none; }
+    #log::-webkit-scrollbar { display: none; }
+
+    /* Right panel */
+    .panel { display: grid; gap: var(--space-4); }
+
+    /* Line sensor ring (display-only) */
+    .sensor-ring { display: grid; place-items: center; }
+    canvas#ring {
+      width: 100%; height: auto; max-width: 320px;
+      aspect-ratio: 1/1;
+      cursor: default;       /* display-only */
+      user-select: none;     /* display-only */
+    }
+
+    /* IMU */
+    canvas#compass {
+      width: 100%; height: auto; max-width: 320px;
+      aspect-ratio: 1/1; user-select: none;
+    }
+
+    /* Meters */
+    .metrics { display: grid; gap: var(--space-4); }
+    .meter {
+      display: grid; grid-template-columns: 90px 1fr auto;
+      gap: var(--space-3); align-items: center;
+    }
+    .bar {
+      height: 10px; background: var(--border);
+      border-radius: 999px; overflow: hidden;
+    }
+    .bar > span { display: block; height: 100%; width: 0%; background: var(--tint); transition: width .25s ease; }
+    .kpi { font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 4ch; text-align: right; }
+
+    /* Watermarks */
+    .watermark {
+      position: fixed; bottom: 12px; font-size: 0.85rem;
+      color: var(--text-muted); opacity: .35;
+      user-select: none; pointer-events: none; font-weight: 500; letter-spacing: .2px;
+    }
+    .watermark.left { left: 18px; }
+    .watermark.right { right: 18px; text-align: right; }
+    /* Hide ALL scrollbars globally */
+    html, body {
+      overflow-y: auto;
+      overflow-x: hidden;
+      -ms-overflow-style: none;       /* IE, Edge */
+      scrollbar-width: none;          /* Firefox */
+    }
+    ::-webkit-scrollbar {
+      display: none;                  /* Chrome, Safari, Edge */
+    }
+
+    /* Force landscape layout */
+    @media screen and (orientation: portrait) {
+      body::before {
+        content: "Please rotate your device";
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        z-index: 9999;
+      }
+      .wrap {
+        display: none; /* hide dashboard when portrait */
+      }
+    }
+
+    @media screen and (orientation: landscape) {
+      .wrap {
+        display: grid; /* show dashboard when landscape */
+      }
+    }
+
   </style>
 </head>
-<body>
-  <p>Hi</p>
 
+<body>
+  <div class="wrap">
+    <!-- LEFT: video + console -->
+    <section class="main">
+      <div class="card video-card">
+        <div class="card-header card-title">Camera</div>
+        <!-- Use IMG for MJPEG or swap to <video> for HLS/MP4 -->
+        <img id="stream" alt="Live stream"/>
+      </div>
+
+      <div class="card log-card">
+        <div class="card-header card-title">Live Console</div>
+        <pre id="log"></pre>
+      </div>
+    </section>
+
+    <!-- RIGHT: sensors/imu/metrics -->
+    <aside class="panel">
+      <div class="card sensor-ring">
+        <div class="card-header card-title">Line Sensor (32)</div>
+        <canvas id="ring" width="480" height="480"></canvas>
+        <div class="mute" style="font-size:.85rem;margin-top:.5rem;">
+          Display-only. Update via <code>setLineSensors([...])</code>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header card-title">IMU Heading</div>
+        <canvas id="compass" width="480" height="480"></canvas>
+        <div class="mute" style="font-size:.85rem;margin-top:.5rem;">
+          Update via <code>setHeading(deg)</code>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header card-title">System</div>
+        <div class="metrics">
+          <div class="meter">
+            <div class="label">Battery</div>
+            <div class="bar"><span id="bat-bar"></span></div>
+            <div class="kpi" id="bat-kpi">0.0V</div>
+          </div>
+          <div class="meter">
+            <div class="label">CPU</div>
+            <div class="bar"><span id="cpu-bar"></span></div>
+            <div class="kpi" id="cpu-kpi">0%</div>
+          </div>
+          <div class="meter">
+            <div class="label">Memory</div>
+            <div class="bar"><span id="mem-bar"></span></div>
+            <div class="kpi" id="mem-kpi">0%</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Watermarks -->
   <div class="watermark left">© Team I4C</div>
   <div class="watermark right" id="version-label">v0.0.0</div>
-  <script src="index.js" defer></script>
+
+  <script>
+    // Load version label
+    window.addEventListener('DOMContentLoaded', () => {
+        const version = getPackageVersion()
+        document.getElementById('version-label').textContent = version
+        console.log('App version is', version)
+    })
+    // =========================
+    // CONFIG (set your endpoints)
+    // =========================
+    const STREAM_URL = 'http://raspberrypi.local:8080/stream.mjpg';   // MJPEG example
+    const LOG_WS     = 'ws://raspberrypi.local:8765/log';             // text lines
+    const METRIC_WS  = 'ws://raspberrypi.local:8765/metrics';         // {batteryV,cpuPct,memPct}
+    const SENSOR_WS  = 'ws://raspberrypi.local:8765/sensors';         // {line:[32],headingDeg}
+
+    // =========================
+    // STREAM
+    // =========================
+    const streamEl = document.getElementById('stream');
+    streamEl.src = STREAM_URL;
+
+    // =========================
+    // LIVE CONSOLE
+    // =========================
+    const logEl = document.getElementById('log');
+    function appendLog(line) {
+      // Convert literal '\n' and '\r\n' to real newlines
+      line = line.replace(/\\r?\\n/g, '\n');
+
+      // Optionally strip color codes like \x1b[31m
+      line = line.replace(/\x1b\[[0-9;]*m/g, '');
+
+      const atBottom = (logEl.scrollTop + logEl.clientHeight) >= (logEl.scrollHeight - 6);
+      logEl.textContent += line.endsWith('\n') ? line : line + '\n';
+      if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+    }
+    (function initLog() {
+      try {
+        const ws = new WebSocket(LOG_WS);
+        ws.onmessage = (ev) => appendLog(String(ev.data));
+        ws.onopen    = () => appendLog('[log] connected.');
+        ws.onclose   = () => appendLog('[log] disconnected.');
+        ws.onerror   = () => appendLog('[log] error.');
+      } catch {
+        let t=0; setInterval(()=>appendLog('[demo] tick ' + (++t)), 1000);
+      }
+    })();
+
+    // =========================
+    // LINE SENSOR RING (display-only)
+    // =========================
+    const ring = document.getElementById('ring');
+    const rctx = ring.getContext('2d');
+    let ringState = new Array(32).fill(false);
+
+    function drawRing() {
+      const w = ring.width, h = ring.height;
+      const cx = w/2, cy = h/2;
+      const R  = Math.min(w, h) * 0.38;
+      const ledR = Math.max(6, Math.round(Math.min(w,h)*0.018));
+      rctx.clearRect(0,0,w,h);
+
+      // base circle
+      rctx.beginPath();
+      rctx.arc(cx, cy, R + ledR*1.4, 0, Math.PI*2);
+      rctx.strokeStyle = '#d0d4d9';
+      rctx.lineWidth = 2;
+      rctx.stroke();
+
+      // LEDs
+      for (let i=0;i<32;i++){
+        const ang = (i/32) * Math.PI*2 - Math.PI/2; // start at top, clockwise
+        const x = cx + Math.cos(ang)*R;
+        const y = cy + Math.sin(ang)*R;
+
+        rctx.beginPath();
+        rctx.arc(x,y,ledR,0,Math.PI*2);
+        rctx.fillStyle = ringState[i] ? '#ff3b30' : '#2b2d30';
+        rctx.fill();
+
+        if (ringState[i]) {
+          const grad = rctx.createRadialGradient(x,y,ledR*0.2, x,y, ledR*2.6);
+          grad.addColorStop(0,'rgba(255,59,48,.65)');
+          grad.addColorStop(1,'rgba(255,59,48,0)');
+          rctx.fillStyle = grad;
+          rctx.beginPath(); rctx.arc(x,y,ledR*2.6,0,Math.PI*2); rctx.fill();
+        }
+      }
+    }
+
+    // Public API: call this with your 32-entry array from the Pi
+    function setLineSensors(arr32) {
+      if (!Array.isArray(arr32) || arr32.length !== 32) return;
+      ringState = arr32.map(v => v === 1 || v === true);
+      drawRing();
+    }
+
+    // =========================
+    // IMU HEADING
+    // =========================
+    const comp = document.getElementById('compass');
+    const cctx = comp.getContext('2d');
+    let headingDeg = 0;
+
+    function drawCompass() {
+      const w = comp.width, h = comp.height;
+      const cx = w/2, cy = h/2;
+      const R  = Math.min(w,h)*0.42;
+      cctx.clearRect(0,0,w,h);
+
+      // ring
+      cctx.beginPath(); cctx.arc(cx,cy,R,0,Math.PI*2);
+      cctx.strokeStyle = '#d0d4d9'; cctx.lineWidth = 2; cctx.stroke();
+
+      // ticks
+      for (let i=0;i<36;i++){
+        const a = (i/36)*Math.PI*2;
+        const r1 = R - (i%9===0 ? 16 : 8);
+        const r2 = R;
+        cctx.beginPath();
+        cctx.moveTo(cx + Math.cos(a)*r1, cy + Math.sin(a)*r1);
+        cctx.lineTo(cx + Math.cos(a)*r2, cy + Math.sin(a)*r2);
+        cctx.strokeStyle = '#b7bcc2'; cctx.lineWidth = 1; cctx.stroke();
+      }
+
+      // needle (0° up)
+      const ang = (headingDeg - 90) * Math.PI/180;
+      cctx.save(); cctx.translate(cx,cy); cctx.rotate(ang);
+      cctx.beginPath();
+      cctx.moveTo(0, -R + 10);
+      cctx.lineTo(8,  16);
+      cctx.lineTo(-8, 16);
+      cctx.closePath();
+      cctx.fillStyle = '#0a84ff'; cctx.fill();
+      cctx.restore();
+
+      // label
+      cctx.font = '600 18px system-ui, -apple-system, Segoe UI, Roboto';
+      cctx.fillStyle = '#6b7280';
+      cctx.textAlign = 'center';
+      cctx.fillText(`${Math.round((headingDeg%360+360)%360)}°`, cx, cy + R + 24);
+    }
+    function setHeading(deg){ headingDeg = Number(deg)||0; drawCompass(); }
+
+    // =========================
+    // BATTERY / CPU / MEM
+    // =========================
+    const batBar = document.getElementById('bat-bar');
+    const batKpi = document.getElementById('bat-kpi');
+    const cpuBar = document.getElementById('cpu-bar');
+    const cpuKpi = document.getElementById('cpu-kpi');
+    const memBar = document.getElementById('mem-bar');
+    const memKpi = document.getElementById('mem-kpi');
+
+    function setBattery(volts, percent){
+      const p = Math.max(0, Math.min(100, percent ?? ((volts-9)/3 * 100))); // example mapping
+      batBar.style.width = `${p.toFixed(0)}%`;
+      batKpi.textContent = `${Number(volts).toFixed(1)}V`;
+    }
+    function setCpu(percent){
+      const p = Math.max(0, Math.min(100, Number(percent)||0));
+      cpuBar.style.width = `${p.toFixed(0)}%`;
+      cpuKpi.textContent = `${p.toFixed(0)}%`;
+    }
+    function setMem(percent){
+      const p = Math.max(0, Math.min(100, Number(percent)||0));
+      memBar.style.width = `${p.toFixed(0)}%`;
+      memKpi.textContent = `${p.toFixed(0)}%`;
+    }
+
+    // =========================
+    // WS: METRICS + SENSORS
+    // =========================
+    ;(function initMetrics(){
+      try {
+        const ws = new WebSocket(METRIC_WS);
+        ws.onmessage = (ev) => {
+          try {
+            const m = JSON.parse(ev.data);
+            if (m.batteryV != null) setBattery(Number(m.batteryV), m.batteryPct);
+            if (m.cpuPct   != null) setCpu(Number(m.cpuPct));
+            if (m.memPct   != null) setMem(Number(m.memPct));
+          } catch {}
+        };
+      } catch {
+        // demo pulse
+        let t=0; setInterval(()=>{
+          setBattery(12.2 + 0.2*Math.sin(t/23));
+          setCpu(50 + 40*Math.sin(t/13));
+          setMem(40 + 25*Math.sin(t/17+1.2));
+          t++;
+        }, 500);
+      }
+    })();
+
+    ;(function initSensors(){
+      try {
+        const ws = new WebSocket(SENSOR_WS);
+        ws.onmessage = (ev) => {
+          try {
+            const s = JSON.parse(ev.data);
+            if (Array.isArray(s.line) && s.line.length===32) setLineSensors(s.line);
+            if (typeof s.headingDeg === 'number') setHeading(s.headingDeg);
+          } catch {}
+        };
+      } catch {
+        // demo: sweep around ring + rotate heading
+        let i=0; setInterval(()=>{
+          const arr = new Array(32).fill(0);
+          arr[i%32]=1; arr[(i+1)%32]=1;
+          setLineSensors(arr); setHeading((i*5)%360); i++;
+        }, 120);
+      }
+    })();
+
+    // First paint
+    drawRing();
+    drawCompass();
+  </script>
+</body>
 </html>

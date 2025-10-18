@@ -7,8 +7,8 @@ function createWindow() {
   const iconPath = path.join(__dirname, 'app/assets', 'favico.ico'); // absolute
 
   const win = new BrowserWindow({
-    width: 800,
-    height: 600,
+    width: 1040,
+    height: 820,
     icon: iconPath,
     show: false,
     frame: false,
