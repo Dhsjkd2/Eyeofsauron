@@ -10,9 +10,9 @@ window.getPackageVersion = function (){
 
 function connect(){
     // HTTP is request/response, ping + save address
-    const address = document.getElementById('http-address').value
-
-    fetch(address + '/ping').then(response => {
+    const address = document.getElementById('http-address').value.trim();
+    const url = /^https?:\/\//i.test(address) ? address : `http://${address}`;
+    fetch(url + '/ping').then(response => {
         console.log('Connection successful to', address)
         window.address = address
         location.href = 'index.html'
@@ -23,7 +23,7 @@ function connect(){
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-    const version = getPackageVersion()
+    const version = window.getPackageVersion();
     document.getElementById('version-label').textContent = version
     console.log('App version is', version)
 })
