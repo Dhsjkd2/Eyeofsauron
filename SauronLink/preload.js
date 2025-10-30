@@ -6,14 +6,22 @@ import WebSocket from 'ws';
 
 // App info APIs
 contextBridge.exposeInMainWorld('appAPI', {
-  getVersion: () => ipcRenderer.invoke('app:get-version'),
-  getDateTime: () => ipcRenderer.invoke('app:get-system-time'),
+  getVersion: () => ipcRenderer.invoke('app:get-version'), // Used for version watermark
+  getDateTime: () => ipcRenderer.invoke('app:get-system-time'),  // Used for timers
 });
 
 // File APIs
 contextBridge.exposeInMainWorld('fileAPI', {
-  readFileFromPath: (filepath) => fs.readFileSync(filepath, 'utf-8'),
-  checkFileExists: (filepath) => fs.existsSync(filepath),
+  readFileFromPath: (filepath) => fs.readFileSync(filepath, 'utf-8'), // Will only return a string of data, JSON.parse() is native so no need to implement in this function
+  checkFileExists: (filepath) => fs.existsSync(filepath), // Checks if a specified exists or not
+  createNewFile: (filename) => {
+
+  },
+  writeToFile: (filepath) => {
+    if(fs.existsSync(filepath)){
+      
+    }
+  },
 });
 
 // Web APIs
