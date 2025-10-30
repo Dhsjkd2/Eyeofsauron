@@ -26,6 +26,7 @@ function createWindow() {
 }
 
 ipcMain.handle('app:get-version', () => app.getVersion());
+ipcMain.handle('app:get-system-time', async (event) => {return new Date().toLocaleString();});
 
 
 app.whenReady().then(() => {

@@ -7,6 +7,7 @@ import WebSocket from 'ws';
 // App info APIs
 contextBridge.exposeInMainWorld('appAPI', {
   getVersion: () => ipcRenderer.invoke('app:get-version'),
+  getDateTime: () => ipcRenderer.invoke('app:get-system-time'),
 });
 
 // File APIs
@@ -22,7 +23,8 @@ contextBridge.exposeInMainWorld('webAPI', {
   // Web socket functions
   connectWS: async (url) => {
   /*
-  Web-socket code
+  Instructions:
+  
   */
     if(ws && ws.readyState !== WebSocket.CLOSED){
       ws.close()
