@@ -134,8 +134,8 @@ class Testing(State):
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(0.0) # haven't added goal aiming yet...
-            #print(float(360 - (data_struct.ball_dir)) if (float(data_struct.ball_dir) != -1.0) else -1.0)
+            data_struct.output.desired_yaw = float(0.0) # set your target yaw
+            data_struct.output.dribbler_speed = float(0.0) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True
