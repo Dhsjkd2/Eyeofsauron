@@ -76,14 +76,14 @@ class PushingState(State):
 # States testing
 
 class Testing(State):
-    def enter(self, ctx, **data) -> None: 
+    def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
         try:
             from .buttons import ButtonsEvent
             self.button_commands = ButtonsEvent(cmd=None)
         except Exception as e:
             print(f"Failed to import buttons in state, cannot decode switches. Error: {e}")
         return None
-    def exit(self, ctx) -> None: return None
+    def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
     def update(self, ctx, **data) -> Optional[Transition]:
         # validate CTX
         if not ctx:
@@ -102,14 +102,19 @@ class Testing(State):
         with data_lock:
             ball_dist = data_struct.ball_dist
             ball_dir = data_struct.ball_dir
+            yellowdir = data_struct.yellow_goal.dir
+            yellowgoal = data_struct.yellow_goal.found
+            bluedir = data_struct.blue_goal.dir
+            bluegoal = data_struct.blue_goal.found
 
             
         
         
+        #ALL CODE ASSUMES DIRECTION IS CORRECT
         direction = (ball_dir + 90) % 360
 
-        constant = 1 - 0.15 * (1 - (ball_dir / 1000))
-        direction = (direction + (ball_dir * constant) - ball_dir) % 360  # wrap safely
+        constant = 1 - 0.15 * (1 - (ball_dist / 1000)) #Adjust this
+        movedirection = direction*constant
         
         if 85 < direction < 95:
             movedir = float(direction) if (float(ball_dir) != -1.0) else -1.0
@@ -138,7 +143,7 @@ class Testing(State):
             #print(float(360 - (data_struct.ball_dir)) if (float(data_struct.ball_dir) != -1.0) else -1.0)
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
-    def guard(self, ctx, target: type[State], **data) -> bool: return True
+    def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
 
 class DoNothing(State):
     """As the name suggests, this state does literally nothing"""
