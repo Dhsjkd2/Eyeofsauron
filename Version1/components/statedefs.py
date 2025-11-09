@@ -113,9 +113,17 @@ class Testing(State):
         #ALL CODE ASSUMES DIRECTION IS CORRECT
         direction = (ball_dir + 90) % 360
 
-        constant = 1 - 0.15 * (1 - (ball_dist / 1000)) #Adjust this
-        movedirection = direction*constant
+        constant = 1 - 0.15 * (1 - (ball_dir / 1000))
+        direction = (direction + (ball_dir * constant) - ball_dir) % 360  # wrap safely
+        """
+            Orbit (A stationary Ball)
+        1. Move x component of Ball
+        2. Move y component of Ball - 100
+        3. Move speed 0.4 if ball_dist <50cm, 0.8 if 50cm < ball dist < 1m, and 1 if ball dist >1m. W
+        4. Wait
+        4. Reorient towards goal-dir and move forward (goal dist-10) towards the goal 
         
+        """
         if 85 < direction < 95:
             movedir = float(direction) if (float(ball_dir) != -1.0) else -1.0
             xcomp = 0.4 * float(math.cos(math.radians(direction))) if (direction != -1) else 0
@@ -139,8 +147,8 @@ class Testing(State):
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(0.0) # haven't added goal aiming yet...
-            #print(float(360 - (data_struct.ball_dir)) if (float(data_struct.ball_dir) != -1.0) else -1.0)
+            data_struct.output.desired_yaw = float(0.0) # set your target yaw
+            data_struct.output.dribbler_speed = float(0.0) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state

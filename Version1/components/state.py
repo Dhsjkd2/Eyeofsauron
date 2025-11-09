@@ -18,13 +18,15 @@ Input data format:
 """
 @dataclass
 class GoalData:
-  dir: Optional[float] = None
+  dir: float = float(0)
+  dist: float = float(0)
   found: bool = False
 
 @dataclass
 class RobotPos:
   x: float = 0.0
   y: float = 0.0
+  dist_euclidian: float = 0.0
 
 @dataclass
 class DataStruct:
