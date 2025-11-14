@@ -3,6 +3,7 @@ import asyncio
 import threading
 import time
 import sys, pathlib
+import logging
 from dataclasses import dataclass
 from threading import Lock
 # compatability trick
@@ -16,13 +17,16 @@ robot_components = {}
 robot_controllers = {}
 robot_vision_system = {}
 
+logging = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, filename='robot_log.txt', filemode='a',)
+
 ''' Initialise data structure '''
 try:
     from components.state import DataStruct
     robot_components['output_struct'] = DataStruct()
     robot_components['data_lock'] = Lock()
 except Exception as e:
-    print(f"Failed to initialise data structure. Error: {e}")
+    logging.error(f"Failed to initialise data structure. Error: {e}")
 
 ''' Initialise camera '''
 try:
@@ -36,7 +40,7 @@ try:
             tries = tries - 1
             time.sleep(1)
 except Exception as e:
-    print(f"Failed to initialise camera. Error: {e}")
+    logging.error(f"Failed to initialise camera. Error: {e}")
 
 ''' Initialise comms '''
 try:
@@ -50,14 +54,14 @@ try:
             tries = tries - 1
             time.sleep(1)
 except Exception as e:
-    print(f"Failed to initialise UART channel. Error: {e}")
+    logging.error(f"Failed to initialise UART channel. Error: {e}")
 
 ''' Initialise'''
 try:
     from components.buttons import Buttons
     robot_components['buttons'] = Buttons()
 except Exception as e:
-    print(f"Failed to initialise buttons. Error: {e}")
+    logging.error(f"Failed to initialise buttons. Error: {e}")
 
 ''' Initialise FSM '''
 try:
@@ -65,14 +69,14 @@ try:
     from components.statemachine import *
     robot_controllers['state_machine'] = StateMachine(initial = Testing, robot=robot_components)
 except Exception as e:
-    print(f"Failed to initialise FSM. Error: {e}")
+    logging.error(f"Failed to initialise FSM. Error: {e}")
 
 ''' Initialise ball tracker '''
 try:
     from components.tracker import BallTracker
     robot_vision_system['omni_cam'] = BallTracker(robot=robot_components)
 except Exception as e:
-    print(f"Failed to initialise BallTracker. Error: {e}")
+    logging.error(f"Failed to initialise BallTracker. Error: {e}")
 
 async def main():
     try:
