@@ -15,9 +15,16 @@ def get_angle(center, x, y):
     return (angle + 90) % 360
 
 def distance_equation(theta):
-    cot = 1 / math.tan(theta)
-    expr = cot - math.sqrt(cot**2 - 2.975)
-    return ((expr / 0.0444)**2 + 175.2) * math.tan(2 * math.atan(expr) + theta) + (expr / 0.0222)
+    a = 0.0111 #Mirror Equation
+    c = 115 #Camera Heights
+    m = 60 #Mirror Height
+    cot_t = 1 / math.tan(theta)
+    expr = cot_t - math.sqrt(cot_t**2 - 4*a*c)
+    p = expr/(2*a)
+    q = a*(expr / 2*a)**2 + c + m
+    theta2 = math.atan(expr)
+    d = q*math.tan(2*(theta2)+theta)+p
+    return d
 
 def compute_vector(center, x, y):
     _, theta = get_distance(center, x, y)
