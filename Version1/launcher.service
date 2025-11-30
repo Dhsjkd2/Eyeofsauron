@@ -1,0 +1,15 @@
+[Unit]
+Description=Eye of Sauron Version 1
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/dhsjkd1/launcher.sh
+StandardOutput=journal
+StandardError=journal
+Restart=always
+User=dhsjkd1
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
