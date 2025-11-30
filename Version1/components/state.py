@@ -26,6 +26,7 @@ class GoalData:
 class RobotPos:
   x: float = 0.0
   y: float = 0.0
+  dist_euclidian: float = 0.0
 
 @dataclass
 class DataStruct:
