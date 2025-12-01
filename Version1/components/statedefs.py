@@ -3,6 +3,7 @@ from typing import Any, Dict, Optional
 from .state import State, Transition, DataStruct, GoalData, RobotPos
 import proto.camera_data_pb2 as cam_data
 import math
+import time
 
 # Helper stuff
 
@@ -96,8 +97,6 @@ class Testing(State):
         data_lock = ctx['data_lock']
         data_struct = ctx['data_struct']
         # logic here
-        ball_dist = 0
-        ball_dir = -1
 
         with data_lock:
             ball_dist = data_struct.ball_dist
@@ -106,42 +105,75 @@ class Testing(State):
             yellowgoal = data_struct.yellow_goal.found
             bluedir = data_struct.blue_goal.dir
             bluegoal = data_struct.blue_goal.found
-
-            
         
-        
+        #Default
+        movedir = -1.0
+        xcomp = 0.0
+        ycomp = 0.0
+        move_pwr = 0.0
+        direction = 0.0
+    
         #ALL CODE ASSUMES DIRECTION IS CORRECT
-        direction = (ball_dir + 90) % 360
+  
+        if ball_dir != -1 and ball_dist>0: #If there is some ball direction and distance
+            ball_x = ball_dist*math.cos(math.radians(ball_dir)) #Ball coordinates
+            ball_y = ball_dist*math.sin(math.radians(ball_dir))
 
-        constant = 1 - 0.15 * (1 - (ball_dir / 1000))
-        direction = (direction + (ball_dir * constant) - ball_dir) % 360  # wrap safely
-        """
-            Orbit (A stationary Ball)
-        1. Move x component of Ball
-        2. Move y component of Ball - 100
-        3. Move speed 0.4 if ball_dist <50cm, 0.8 if 50cm < ball dist < 1m, and 1 if ball dist >1m. W
-        4. Wait
-        4. Reorient towards goal-dir and move forward (goal dist-10) towards the goal 
-        
-        """
-        if 85 < direction < 95:
-            movedir = float(direction) if (float(ball_dir) != -1.0) else -1.0
-            xcomp = 0.4 * float(math.cos(math.radians(direction))) if (direction != -1) else 0
-            ycomp = 0.4 * float(math.sin(math.radians(direction))) if (direction != -1) else 0
 
+            if -5 < ball_x < 5 and ball_y > 5: #If the ball is in the robot's capture range.
+                time.sleep(0.5) #wait
+
+                if bluegoal and bluedir != -1:
+                # Aim directly at blue goal
+                    direction = bluedir % 360.0
+                else:
+                # If not, just push in the ball's forward direction
+                    direction = ball_dir % 360.0
+
+                #move the ball in the goal direction
+                xcomp = math.cos(math.radians(direction))
+                ycomp = math.sin(math.radians(direction))
+                movedir = float(direction)
+                move_pwr=1.0
+
+            #If it's not in the capture range
+            else:
+                offset_behind = 50.0
+                target_x=ball_x
+                target_y=ball_y-offset_behind #sets the target position.
+                target_dist=math.hypot(target_x, target_y)
+
+                if target_dist > 1e-3: #avoid jitter
+                    direction = math.degrees(math.atan2(target_y, target_x)) % 360.0
+                    xcomp = math.cos(math.radians(direction)) #move an x-component of target
+                    ycomp = math.sin(math.radians(direction)) #move a y-component of target
+                    movedir=float(direction)
+
+                    if target_dist < 50.0: #speeds at different differences
+                        move_pwr = 0.4
+                    elif target_dist < 100.0:
+                        move_pwr = 0.8
+                    else:
+                        move_pwr = 1.0
+                else: #just don't move
+                    movedir = -1.0
+                    xcomp = 0.0
+                    ycomp = 0.0
+                    move_pwr = 0.0
         else:
-            movedir = float((direction)) if (float(ball_dir) != -1.0) else -1.0
-            xcomp = 0.4 * float(math.cos(math.radians(direction))) if (direction != -1) else 0
-            ycomp = 0.4 * float(math.sin(math.radians(direction))) if (direction != -1) else 0
+            #invalid ball direction and ball distance
+            movedir = -1.0
+            xcomp = 0.0
+            ycomp = 0.0
+            move_pwr = 0.0
 
-
-        print(round(direction, 2), round(ball_dir, 2), round(constant, 4))
+        print("direction:", round(direction, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = movedir
-            data_struct.output.move_pwr = 0.1
+            data_struct.output.move_pwr = move_pwr
             data_struct.output.x_comp = xcomp 
             data_struct.output.y_comp = ycomp
             data_struct.output.PID_target = 1
