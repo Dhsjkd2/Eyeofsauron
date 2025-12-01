@@ -95,7 +95,7 @@ class Testing(State):
             raise AttributeError("Cannot find global data lock")
         # else grab the data from it
         data_lock = ctx['data_lock']
-        data_struct = ctx['data_struct']
+        data_struct = ctx['output_struct']
         # logic here-stationary ball assumption.
 
         with data_lock:
@@ -190,5 +190,26 @@ class DoNothing(State):
     def enter(self, ctx, **data) -> None: ...
     def exit(self, ctx) -> None: ...
     def update(self, ctx, **data) -> Optional[Transition]: ...
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
+    def guard(self, ctx, target: type[State], **data) -> bool: return True
+
+class EE(State):
+    """As the name suggests, this state is for Daniel's EE testing purposes only"""
+    """If this is used during competition, expect dire consequences"""
+    def enter(self, ctx, **data) -> None: ...
+    def exit(self, ctx) -> None: ...
+    def update(self, ctx, **data) -> Optional[Transition]: 
+        if not ctx:
+            raise Warning("Global data struct not passed in")
+        if 'output_struct' not in ctx:
+            raise AttributeError("Cannot find global data struct")
+        if 'data_lock' not in ctx:
+            raise AttributeError("Cannot find global data lock")
+        # else grab the data from it
+        data_lock = ctx['data_lock']
+        data_struct = ctx['output_struct']
+
+        
+        
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
     def guard(self, ctx, target: type[State], **data) -> bool: return True
