@@ -96,7 +96,7 @@ class Testing(State):
         # else grab the data from it
         data_lock = ctx['data_lock']
         data_struct = ctx['data_struct']
-        # logic here
+        # logic here-stationary ball assumption.
 
         with data_lock:
             ball_dist = data_struct.ball_dist
@@ -149,7 +149,7 @@ class Testing(State):
                     ycomp = math.sin(math.radians(direction)) #move a y-component of target
                     movedir=float(direction)
 
-                    if target_dist < 50.0: #speeds at different differences
+                    if target_dist < 50.0: #speeds at different distances
                         move_pwr = 0.4
                     elif target_dist < 100.0:
                         move_pwr = 0.8
