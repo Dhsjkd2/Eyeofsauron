@@ -114,6 +114,8 @@ class Testing(State):
         ycomp = 0.0
         move_pwr = 0.0
         direction = 0.0
+        bluedir = -1
+        bluegoal = -1
     
         #ALL CODE ASSUMES DIRECTION IS CORRECT
   
@@ -170,6 +172,84 @@ class Testing(State):
             move_pwr = 0.0
 
         print("direction:", round(direction, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))
+
+        """Relative Velocity Logic
+         
+        movedir = -1.0
+        xcomp = 0.0
+        ycomp = 0.0
+        move_pwr = 0.0
+        direction = 0.0
+
+        #Target Vector      
+        def Compute_Targetvector (x,y,bx,by,vx,vy,vbx,vby):
+            V_RrelF = (vx, vy)
+            V_TPrelR = (vbx, vby)
+            a = 0.4  # weighted constant
+            R_pos = (x, y)
+            B_pos = (bx, by)
+
+            def D_unitv():
+                dx = R_pos[0] - B_pos[0]
+                dy = R_pos[1] - B_pos[1]
+                mag = math.hypot(dx, dy)
+
+                if mag == 0:
+                    return (0.0, 0.0)
+
+                return (dx / mag, dy / mag)
+
+            D_vec = D_unitv()
+            D_scaledv = (a*D_vec[0], a*D_vec[1])
+            V_target = (V_RrelF[0] + V_TPrelR[0] + D_scaledv[0],V_RrelF[1] + V_TPrelR[1] + D_scaledv[1])
+
+            return V_target
+        
+        V_target = Compute_Targetvector (x,y,bx,by,vx,vy,vbx,vby)
+        speed = math.hypot(V_target[0],V_target[1])
+        ball_dir=math.degrees(math.atan(bx,by)) %360
+        ball_dist=math.hypot(bx,by)
+        #ALL CODE ASSUMES DIRECTION IS CORRECT
+  
+        if ball_dir != -1 and ball_dist>0: #If there is some ball direction and distance
+            if -5 < bx < 5 and by > 5: #If the ball is in the robot's capture range.
+                time.sleep(0.5) #wait
+                if bluegoal and bluedir != -1:
+                # Aim directly at blue goal
+                    direction = bluedir % 360.0
+                else:
+                # If not, just push in the ball's forward direction
+                    direction = ball_dir % 360.0
+                #move the ball in the goal direction
+                xcomp = math.cos(math.radians(direction))
+                ycomp = math.sin(math.radians(direction))
+                movedir = float(direction)
+                move_pwr=1.0
+            #If it's not in the capture range
+            else:
+                V_max = 500
+
+                if 0 < speed:
+                    xcomp = V_target[0]/speed
+                    ycomp = V_target[1]/speed
+                    move_pwr=min(speed/ V_max, 1.0)
+            
+                else:
+                    xcomp = 0.0
+                    ycomp = 0.0
+                    move_pwr = 0.0
+                    movedir = -1.0
+        
+            movedir=math.atan(V_target[0], V_target[1])
+
+        else:
+            #invalid ball direction and ball distance
+            movedir = -1.0
+            xcomp = 0.0
+            ycomp = 0.0
+            move_pwr = 0.0
+
+        print("V_target:", round(V_target, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))"""
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
