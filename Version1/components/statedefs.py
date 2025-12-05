@@ -116,62 +116,27 @@ class Testing(State):
         direction = 0.0
         bluedir = -1
         bluegoal = -1
-    
-        #ALL CODE ASSUMES DIRECTION IS CORRECT
-  
-        if ball_dir != -1 and ball_dist>0: #If there is some ball direction and distance
-            ball_x = ball_dist*math.cos(math.radians(ball_dir)) #Ball coordinates
-            ball_y = ball_dist*math.sin(math.radians(ball_dir))
+        ball_dir = (ball_dir+90) % 360
+        
+        if ball_dir > 180:
+            direction = (360-ball_dir)
+        else: 
+            direction = -(ball_dir)
+            
+        
+        constant = (1000-ball_dist)/500
+        movedir = (direction*constant)
 
-
-            if -5 < ball_x < 5 and ball_y > 5: #If the ball is in the robot's capture range.
-                time.sleep(0.5) #wait
-
-                if bluegoal and bluedir != -1:
-                # Aim directly at blue goal
-                    direction = bluedir % 360.0
-                else:
-                # If not, just push in the ball's forward direction
-                    direction = ball_dir % 360.0
-
-                #move the ball in the goal direction
-                xcomp = math.cos(math.radians(direction))
-                ycomp = math.sin(math.radians(direction))
-                movedir = float(direction)
-                move_pwr=1.0
-
-            #If it's not in the capture range
-            else:
-                offset_behind = 50.0
-                target_x=ball_x
-                target_y=ball_y-offset_behind #sets the target position.
-                target_dist=math.hypot(target_x, target_y)
-
-                if target_dist > 1e-3: #avoid jitter
-                    direction = math.degrees(math.atan2(target_y, target_x)) % 360.0
-                    xcomp = math.cos(math.radians(direction)) #move an x-component of target
-                    ycomp = math.sin(math.radians(direction)) #move a y-component of target
-                    movedir=float(direction)
-
-                    if target_dist < 50.0: #speeds at different distances
-                        move_pwr = 0.4
-                    elif target_dist < 100.0:
-                        move_pwr = 0.8
-                    else:
-                        move_pwr = 1.0
-                else: #just don't move
-                    movedir = -1.0
-                    xcomp = 0.0
-                    ycomp = 0.0
-                    move_pwr = 0.0
+        if movedir < 0:
+            movedir = abs(movedir)
         else:
-            #invalid ball direction and ball distance
-            movedir = -1.0
-            xcomp = 0.0
-            ycomp = 0.0
-            move_pwr = 0.0
+            movedir = 180 + (180-abs(movedir))
 
-        print("direction:", round(direction, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))
+            
+        #ALL CODE ASSUMES DIRECTION IS CORRECT
+        print(round(movedir, 2), round(direction, 2), round(ball_dir, 2))
+        
+        #print("direction:", round(direction, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))
 
         """Relative Velocity Logic
          
