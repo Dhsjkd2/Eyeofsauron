@@ -101,12 +101,12 @@ class Testing(State):
         with data_lock:
             ball_dist = data_struct.ball_dist
             ball_dir = data_struct.ball_dir
-            '''
+            """
             yellowdir = data_struct.yellow_goal.dir
             yellowgoal = data_struct.yellow_goal.found
             bluedir = data_struct.blue_goal.dir
             bluegoal = data_struct.blue_goal.found
-            '''
+            """
 
         #Default
         movedir = -1.0
@@ -207,7 +207,7 @@ class Testing(State):
         
         V_target = Compute_Targetvector (x,y,bx,by,vx,vy,vbx,vby)
         speed = math.hypot(V_target[0],V_target[1])
-        ball_dir=math.degrees(math.atan(bx,by)) %360
+        ball_dir=math.degrees(math.atan2(by,bx)) %360
         ball_dist=math.hypot(bx,by)
         #ALL CODE ASSUMES DIRECTION IS CORRECT
   
