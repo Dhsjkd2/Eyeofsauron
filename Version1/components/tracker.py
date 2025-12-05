@@ -14,6 +14,7 @@ class BallTracker:
     def __init__(self, loop=None, robot: dict[str: Any]=None):
         cv2.setUseOptimized(True)
         self.debug = True
+        self.tracking = True
         self.stats = True
         self.IMG_SIZE = 1000
         self.circle_threshold = 0.1
@@ -111,7 +112,7 @@ class BallTracker:
         try:
                 
             new_mirror_mask = np.zeros(rgb_array.shape[:2], dtype=np.uint8)
-            cv2.circle(new_mirror_mask, mask_center, 480, 255, -1)
+            cv2.circle(new_mirror_mask, mask_center, 330, 255, -1)
             # inverted_mask = cv2.bitwise_not(new_mirror_mask)
             inverted_mask = new_mirror_mask
             rgb_array[:] = cv2.bitwise_and(rgb_array, rgb_array, mask=inverted_mask)
@@ -146,9 +147,10 @@ class BallTracker:
         orangecontours = [cnt for cnt in orangecontours if cv2.contourArea(cnt) > 8]
         bluecontours = [cnt for cnt in bluecontours if cv2.contourArea(cnt) > 40]
         yellowcontours = [cnt for cnt in yellowcontours if cv2.contourArea(cnt) > 40]
+        if self.tracking:
+            cv2.drawContours(rgb_array, orangecontours, -1, (0, 0, 255), 2)
         if self.debug:
             # Draw red outline around all contours
-            cv2.drawContours(rgb_array, orangecontours, -1, (0, 0, 255), 2)
             cv2.drawContours(rgb_array, bluecontours, -1, (0, 0, 255), 2)
             cv2.drawContours(rgb_array, yellowcontours, -1, (0, 0, 255), 2)
 
