@@ -116,25 +116,30 @@ class Testing(State):
         direction = 0.0
         bluedir = -1
         bluegoal = -1
-        ball_dir = (ball_dir+90) % 360
-        
+
+
+        ball_dir = (ball_dir-90) % 360
+        #print(round(ball_dir, 2))
+
         if ball_dir > 180:
             direction = (360-ball_dir)
         else: 
             direction = -(ball_dir)
+        #print(round(direction, 2))
             
         
         constant = (1000-ball_dist)/500
         movedir = (direction*constant)
-
+        #print(round(movedir, 2))
         if movedir < 0:
-            movedir = abs(movedir)
+            movedir = 270 - (abs(direction)) 
         else:
-            movedir = 180 + (180-abs(movedir))
+            movedir = movedir
+        print(round(movedir, 2))
 
             
         #ALL CODE ASSUMES DIRECTION IS CORRECT
-        print(round(movedir, 2), round(direction, 2), round(ball_dir, 2))
+        
         
         #print("direction:", round(direction, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))
 
@@ -218,9 +223,9 @@ class Testing(State):
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
-            data_struct.output.running = False
+            data_struct.output.running = True
             data_struct.output.move_dir = movedir
-            data_struct.output.move_pwr = move_pwr
+            data_struct.output.move_pwr = 0.2
             data_struct.output.x_comp = xcomp 
             data_struct.output.y_comp = ycomp
             data_struct.output.PID_target = 1
