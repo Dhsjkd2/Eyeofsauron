@@ -86,6 +86,11 @@ class Testing(State):
         return None
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
     def update(self, ctx, **data) -> Optional[Transition]:
+        def floating(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0.0
         # validate CTX
         if not ctx:
             raise Warning("Global data struct not passed in")
@@ -98,25 +103,31 @@ class Testing(State):
         data_struct = ctx['output_struct']
         # logic here-stationary ball assumption.
 
-        with data_lock:
-            ball_dist = data_struct.ball_dist
-            ball_dir = data_struct.ball_dir
-            """
-            yellowdir = data_struct.yellow_goal.dir
-            yellowgoal = data_struct.yellow_goal.found
-            bluedir = data_struct.blue_goal.dir
-            bluegoal = data_struct.blue_goal.found
-            """
-
+        #GOAL TRACKING
+        homegoal = 1 #(1: blue, 2: yellow)
         #Default
         movedir = -1.0
         xcomp = 0.0
         ycomp = 0.0
         move_pwr = 0.0
         direction = 0.0
-        bluedir = -1
-        bluegoal = -1
+        bluedir = 0
+        yellowdir = 0
+        yaw = 0
 
+        with data_lock:
+            ball_dist = data_struct.ball_dist
+            ball_dir = data_struct.ball_dir
+            yellowdir = floating(data_struct.goal_yellow)
+            bluedir = floating(data_struct.goal_blue)
+            #yellowgoal = data_struct.yellow_goal.found
+            #bluegoal = data_struct.blue_goal.found
+
+        if homegoal == 1:
+            yaw = bluedir
+
+        if homegoal == 2:
+            yaw = yellowdir
 
         ball_dir = (ball_dir-90) % 360
         #print(round(ball_dir, 2))
@@ -127,15 +138,21 @@ class Testing(State):
             direction = -(ball_dir)
         #print(round(direction, 2))
             
-        
         constant = (1000-ball_dist)/500
         movedir = (direction*constant)
         #print(round(movedir, 2))
+        
+
+        #CONVERT MODIFIED MOVEDIR TO 360 ANGLES
         if movedir < 0:
             movedir = 270 - (abs(direction)) 
         else:
             movedir = movedir
-        print(round(movedir, 2))
+        
+        yaw = (round(yaw, 2) + 180) % 360
+        print(yaw)
+        #print(round(movedir, 2))
+        
 
             
         #ALL CODE ASSUMES DIRECTION IS CORRECT
@@ -231,7 +248,7 @@ class Testing(State):
             data_struct.output.PID_target = 1
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(0.0) # set your target yaw
+            data_struct.output.desired_yaw = float(yaw) # set your target yaw
             data_struct.output.dribbler_speed = float(0.0) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
