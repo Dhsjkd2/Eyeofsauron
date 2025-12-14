@@ -76,6 +76,7 @@ class BallTracker:
             self.data_struct.ball_dist = float(self.truedist if (self.truedist is not None) else -1)
             self.data_struct.goal_yellow = float(self.yellowdir if (self.yellowdir is not None) else -1)
             self.data_struct.goal_blue = float(self.bluedir if (self.bluedir is not None) else -1)
+            self.data_struct.ball_exists = self.sees_ball
 
     def process_frame(self, rgb_array, hsv_array):
         
@@ -114,7 +115,7 @@ class BallTracker:
         try:
                 
             new_mirror_mask = np.zeros(rgb_array.shape[:2], dtype=np.uint8)
-            cv2.circle(new_mirror_mask, mask_center, 330, 255, -1)
+            cv2.circle(new_mirror_mask, mask_center, 600, 255, -1)
             # inverted_mask = cv2.bitwise_not(new_mirror_mask)
             inverted_mask = new_mirror_mask
             rgb_array[:] = cv2.bitwise_and(rgb_array, rgb_array, mask=inverted_mask)
@@ -239,6 +240,7 @@ class BallTracker:
                 
             if self.sees_ball:
                 info_text = f"Ball Dir: {self.balldir:.1f}"
+                self.sees_ball = True
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
                 
                 #comp_text = f"X: {self.x_comp:.2f}, Y: {self.y_comp:.2f}"
@@ -246,6 +248,7 @@ class BallTracker:
             
             else:
                 info_text = f"No ball"
+                self.sees_ball = False
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
                 
                 

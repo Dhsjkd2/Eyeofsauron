@@ -21,14 +21,14 @@ class CameraManager:
 
         # You can also set camera controls here if needed
         self.picam2.set_controls({
-            "AfMode": 0, "LensPosition": 12,
+            "AfMode": 0, "LensPosition": 17,
             "AeEnable": False, "ExposureTime": 7500, "AnalogueGain": 3,
-            "Contrast": 1, "Saturation": 1.5, "Sharpness": 1
+            "Contrast": 1, "Saturation": 1.5, "Sharpness": 1.5
         })
         self.server = None
         self.kernel = np.ones((5, 5), np.uint8)
         self.mirror_mask = self._create_mask(self.center, img_size // 2, fill=255)
-        self.hole_mask = self._create_mask(self.center, 110, fill=0, invert=True)
+        self.hole_mask = self._create_mask(self.center, 240, fill=0, invert=True)
         self.tasks = [self.start]
 
     async def start(self):
