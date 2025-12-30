@@ -351,3 +351,27 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 /* your top bar element */
 .navbar { -webkit-app-region: drag; }
 button, a, input { -webkit-app-region: no-drag; } /* keep controls clickable */
+.grid-sizer,
+.grid-item {
+  float: left;
+  width: 218px;
+  height: 200px;
+  background: #e6e5e4;
+  border: 2px solid #b6b5b4;
+}
+.grid-item--camera {
+  width: 480px;
+  height: 480px;
+}
+.grid-item--compass {
+  width: 480px;
+  height: 480px;
+}
+.grid-item--terminal {
+  width: 1280px;
+  height: 480px;
+}
+.grid-item--overview {
+  width: 218px;
+  height: 240px;
+}
