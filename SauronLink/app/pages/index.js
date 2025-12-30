@@ -6,7 +6,7 @@ window.addEventListener("DOMContentLoaded", () => {
   const pckry = new Packery(grid, {
     itemSelector: ".grid-item",
     columnWidth: ".grid-sizer",
-    gutter: 18,           // MUST match --gap
+    gutter: 10,           // MUST match --gap
     percentPosition: true
   });
 
@@ -46,10 +46,12 @@ document.addEventListener("click", (e) => {
   const btn = e.target.closest(".widget-close");
   if (!btn) return;
 
+  const grid = document.querySelector(".grid");
+  e.stopPropagation();
   const item = btn.closest(".grid-item");
-  if (!item || !window.pckry) return;
+  if (!grid || !item || !window.pckry) return;
 
-  // Optional: fade-out animation
+  // Fade-out
   item.style.transition = "opacity 150ms ease, transform 150ms ease";
   item.style.opacity = "0";
   item.style.transform = "scale(0.96)";
@@ -57,5 +59,11 @@ document.addEventListener("click", (e) => {
   setTimeout(() => {
     window.pckry.remove(item);
     window.pckry.shiftLayout();
+
   }, 150);
+
+  const widget = e.target.closest(".grid-item");
+  if (!widget) return;
+  // Redirect user to more comprehensive view of the widget
+
 });

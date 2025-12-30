@@ -1,7 +1,14 @@
+/* ==========================================================================
+   SAURONLINK — Single consolidated stylesheet
+   (UI kit + Packery dashboard + widget controls)
+   ========================================================================== */
+
+/* ---------- 0) Reset ---------- */
 *,
 *::before,
 *::after { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; height: 100%;}
+
+html, body { margin: 0; padding: 0; height: 100%; }
 body, h1, h2, h3, h4, h5, h6, p, ul, ol, figure { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 img, svg, video, canvas { display: block; max-width: 100%; }
@@ -9,13 +16,13 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 /* ---------- 1) Design Tokens ---------- */
 :root {
-  /* Colors — light */
+  /* Colors — light (kept for completeness) */
   --bg: #f6f7f9;
   --bg-elev: #ffffff;
   --text: #111418;
   --text-muted: #6b7280;
   --border: #e6e8eb;
-  --tint: #0a84ff;              /* iOS blue */
+  --tint: #0a84ff;
   --tint-press: #0066cc;
   --success: #34c759;
   --warning: #ff9f0a;
@@ -42,6 +49,16 @@ button, input, textarea, select { font: inherit; color: inherit; }
   --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
   --font-size: 16px;
   --line: 1.55;
+
+  /* Dashboard (Packery) */
+  --dash-bg: #0b0b0c;
+  --pad: 12px;
+  --gap: clamp(8px, 1.2vw, 16px);                 /* Packery gutter */
+  --col: clamp(160px, 20vw, 480px);
+  --row: clamp(140px, 16vw, 240px);                /* base widget height unit */
+  --widget-radius: 12px;
+  --widget-bg: rgba(255,255,255,0.06);
+  --widget-border: rgba(255,255,255,0.12);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -75,6 +92,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 
 /* ---------- 2) Base ---------- */
 html { font-size: 100%; }
+
 body {
   font-family: var(--font-ui);
   font-size: var(--font-size);
@@ -89,7 +107,7 @@ a { color: var(--tint); text-decoration: none; }
 a:hover { text-decoration: underline; }
 hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 
-/* ---------- 3) Layout ---------- */
+/* ---------- 3) Layout helpers ---------- */
 .container {
   width: min(960px, 92vw);
   margin: 0 auto;
@@ -97,14 +115,15 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 }
 
 .stack > * + * { margin-top: var(--space-4); }
-.grid {
-  display: grid;
-  gap: var(--space-4);
-}
-.grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
-.grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+/* NOTE: .grid is used by Packery in your dashboard.
+   The old CSS-grid utility has been renamed to avoid conflict. */
+.ui-grid { display: grid; gap: var(--space-4); }
+.ui-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.ui-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
 @media (max-width: 720px) {
-  .grid.cols-2, .grid.cols-3 { grid-template-columns: 1fr; }
+  .ui-grid.cols-2, .ui-grid.cols-3 { grid-template-columns: 1fr; }
 }
 
 /* ---------- 4) Navigation / Bars ---------- */
@@ -162,14 +181,17 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
   box-shadow: 0 6px 14px rgba(10,132,255,.25);
 }
 .btn-primary:hover { background: var(--tint-press); }
+
 .btn-secondary {
   background: var(--bg-elev);
   border-color: var(--border);
 }
+
 .btn-ghost {
   background: transparent;
   border-color: transparent;
 }
+
 .btn-danger { background: var(--danger); color: #fff; }
 
 .btn-sm { padding: .5rem .75rem; font-weight: 600; }
@@ -279,7 +301,6 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
 .round { border-radius: var(--radius); }
 .divider { height: 1px; background: var(--border); margin: var(--space-4) 0; }
 
-/* Spacing utilities */
 .mt-4 { margin-top: var(--space-4); } .mb-4 { margin-bottom: var(--space-4); }
 .mt-6 { margin-top: var(--space-6); } .mb-6 { margin-bottom: var(--space-6); }
 .p-4  { padding: var(--space-4); }  .p-6  { padding: var(--space-6); }
@@ -321,6 +342,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
   .table thead th { background: linear-gradient(to bottom, rgba(255,255,255,.04), transparent); }
   .table tbody tr:hover { background: rgba(255,255,255,.04); }
 }
+
 /* ---------- 15) Watermarks ---------- */
 .watermark {
   position: fixed;
@@ -333,176 +355,146 @@ hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-6) 0; }
   font-weight: 500;
   letter-spacing: 0.2px;
 }
+.watermark.left { left: 18px; }
+.watermark.right { right: 18px; text-align: right; }
+.watermark:hover { opacity: 0.55; transition: opacity 0.3s ease; }
 
-.watermark.left {
-  left: 18px;
-}
-
-.watermark.right {
-  right: 18px;
-  text-align: right;
-}
-
-.watermark:hover {
-  opacity: 0.55;
-  transition: opacity 0.3s ease;
-}
-
-/* your top bar element */
+/* ---------- 16) Electron drag regions ---------- */
 .navbar { -webkit-app-region: drag; }
-button, a, input { -webkit-app-region: no-drag; } /* keep controls clickable */
-/* ===== Dashboard tokens ===== */
-:root{
-  --bg: #0b0b0c;
+button, a, input, textarea, select { -webkit-app-region: no-drag; }
 
-  --frame-pad: 18px;              /* outer padding like Figma */
-  --frame-border: 2px;            /* outer border thickness */
-  --frame-border-col: rgba(255,255,255,0.14);
+/* ==========================================================================
+   17) PACKERY DASHBOARD (SauronLink)
+   IMPORTANT: Packery expects .grid to be position: relative and children absolute.
+   ========================================================================== */
 
-  --gap: 18px;                    /* space between widgets */
-  --radius: 12px;
-  --widget-bg: rgba(255,255,255,0.06);
-  --widget-border: rgba(255,255,255,0.12);
+body { background: var(--dash-bg); }
 
-  --row: 180px;                   /* base widget height unit */
+/* The Packery container */
+.grid {
+  position: relative;
+  min-height: 100%;
+  width: calc(100vw - (2 * var(--pad)));
 }
 
-/* Make sizing predictable */
-*{ box-sizing: border-box; }
-
-html, body{
-  height: 100%;
-  margin: 0;
-  background: var(--bg);
-}
-
-/* ===== Outer frame (Figma-like border & padding) ===== */
-
-
-/* ===== Packery grid container ===== */
-.grid{
-  position: relative;            /* required for Packery absolute positioning */
-  height: 100%;
-}
-
-/* This element defines the column width Packery snaps to */
-.grid-sizer{
+/* Invisible sizing element (must not render as a "line") */
+.grid-sizer {
   width: calc((100% - (3 * var(--gap))) / 4);  /* 4 columns */
-}
-
-/* ===== Base widget style ===== */
-.grid-item{
-  border-radius: var(--radius);
-  background: var(--widget-bg);
-  border: 1px solid var(--widget-border);
-  overflow: hidden;
-  /* optional subtle depth */
-  box-shadow: 0 10px 24px rgba(0,0,0,0.35);
-}
-
-/* ===== Default sizes (match your Figma-ish layout) =====
-   Packery uses the actual element width/height.
-   We'll set widths by "column spans" using calc.
-*/
-
-/* 1 column, 2 column, full width etc in a 4-col grid */
-.grid-item{
-  width: calc(2 * ((100% - (3 * var(--gap))) / 4) + (1 * var(--gap)));  /* default: 2 columns */
-  height: calc(2 * var(--row) + var(--gap));                             /* default: tall */
-}
-
-/* Specific widgets */
-.grid-item--camera{
-  width: calc(2 * ((100% - (3 * var(--gap))) / 4) + (1 * var(--gap)));  /* 2 cols */
-  height: calc(2 * var(--row) + var(--gap));                             /* 2 rows */
-}
-
-.grid-item--terminal{
-  width: calc(2 * ((100% - (3 * var(--gap))) / 4) + (1 * var(--gap)));  /* 2 cols */
-  height: calc(2 * var(--row) + var(--gap));
-}
-
-.grid-item--compass{
-  width: calc(1 * ((100% - (3 * var(--gap))) / 4) + (0 * var(--gap)));  /* 1 col */
-  height: var(--row);                                                   /* 1 row */
-}
-
-.grid-item--overview{
-  width: calc(1 * ((100% - (3 * var(--gap))) / 4) + (0 * var(--gap)));  /* 1 col */
-  height: var(--row);
-}
-
-/* The last big wide widget (your extra .grid-item with no modifier) */
-.grid-item:last-child{
-  width: calc(4 * ((100% - (3 * var(--gap))) / 4) + (3 * var(--gap)));  /* 4 cols */
-  height: calc(2 * var(--row) + var(--gap));
-}
-
-/* ===== Responsive: 3 columns ===== */
-@media (max-width: 1200px){
-  .grid-sizer{ width: calc((100% - (2 * var(--gap))) / 3); }
-
-  .grid-item{
-    width: calc(2 * ((100% - (2 * var(--gap))) / 3) + (1 * var(--gap))); /* default: 2 cols */
-  }
-
-  .grid-item--compass,
-  .grid-item--overview{
-    width: calc(1 * ((100% - (2 * var(--gap))) / 3));
-  }
-
-  .grid-item:last-child{
-    width: calc(3 * ((100% - (2 * var(--gap))) / 3) + (2 * var(--gap))); /* full width (3 cols) */
-  }
-}
-
-/* ===== Responsive: 2 columns ===== */
-@media (max-width: 820px){
-  .grid-sizer{ width: calc((100% - (1 * var(--gap))) / 2); }
-
-  .grid-item{
-    width: calc(2 * ((100% - (1 * var(--gap))) / 2) + (1 * var(--gap))); /* default: full width */
-    height: var(--row);
-  }
-
-  .grid-item--camera,
-  .grid-item--terminal{
-    height: calc(2 * var(--row) + var(--gap));
-  }
-
-  .grid-item--compass,
-  .grid-item--overview{
-    width: calc(1 * ((100% - (1 * var(--gap))) / 2));
-    height: var(--row);
-  }
-
-  .grid-item:last-child{
-    width: calc(2 * ((100% - (1 * var(--gap))) / 2) + (1 * var(--gap)));
-    height: calc(2 * var(--row) + var(--gap));
-  }
-}
-/* Packery sizing element must be invisible */
-.grid-sizer{
-  width: calc((100% - (3 * var(--gap))) / 4); /* keep your sizing */
-  height: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  outline: none !important;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
   pointer-events: none;
-  position: absolute;  /* keeps it out of flow visually */
+  position: absolute;
   left: 0;
   top: 0;
 }
 
-/* Base widget must be position: relative */
-.grid-item{
+/* Base widget */
+.grid-item {
   position: relative;
+  border-radius: var(--widget-radius);
+  background: var(--widget-bg);
+  border: 1px solid var(--widget-border);
+  overflow: hidden;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.35);
 }
 
-/* Close button */
+/* Default widget sizing (acts as fallback) */
+.grid-item {
+  width: calc(2 * ((100% - (3 * var(--gap))) / 4) + (1 * var(--gap)));
+  height: calc(2 * var(--row) + var(--gap));
+}
+
+/* Specific widgets */
+.grid-item--camera,
+.grid-item--terminal {
+  width: calc(2 * ((100% - (3 * var(--gap))) / 4) + (1 * var(--gap)));
+  height: calc(2 * var(--row) + var(--gap));
+}
+
+.grid-item--compass,
+.grid-item--overview {
+  width: calc(1 * ((100% - (3 * var(--gap))) / 4));
+  height: var(--row);
+}
+
+/* Stable wide tile (use this instead of :last-child) */
+.grid-item--wide {
+  width: calc(4 * ((100% - (3 * var(--gap))) / 4) + (3 * var(--gap)));
+  height: calc(2 * var(--row) + var(--gap));
+}
+
+/* Responsive: 3 columns */
+@media (max-width: 1200px){
+  .grid-sizer { width: calc((100% - (2 * var(--gap))) / 3); }
+
+  .grid-item {
+    width: calc(2 * ((100% - (2 * var(--gap))) / 3) + (1 * var(--gap)));
+  }
+
+  .grid-item--compass,
+  .grid-item--overview {
+    width: calc(1 * ((100% - (2 * var(--gap))) / 3));
+  }
+
+  .grid-item--wide {
+    width: calc(3 * ((100% - (2 * var(--gap))) / 3) + (2 * var(--gap)));
+  }
+}
+
+/* Responsive: 2 columns */
+@media (max-width: 820px){
+  .grid-sizer { width: calc((100% - (1 * var(--gap))) / 2); }
+
+  .grid-item {
+    width: calc(2 * ((100% - (1 * var(--gap))) / 2) + (1 * var(--gap)));
+    height: var(--row);
+  }
+
+  .grid-item--camera,
+  .grid-item--terminal,
+  .grid-item--wide {
+    height: calc(2 * var(--row) + var(--gap));
+  }
+
+  .grid-item--compass,
+  .grid-item--overview {
+    width: calc(1 * ((100% - (1 * var(--gap))) / 2));
+    height: var(--row);
+  }
+
+  .grid-item--wide {
+    width: calc(2 * ((100% - (1 * var(--gap))) / 2) + (1 * var(--gap)));
+  }
+}
+
+/* ==========================================================================
+   18) Widget hover + Close button
+   ========================================================================== */
+
+.grid-item {
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.grid-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(0,0,0,0.45);
+}
+
+.grid-item:active {
+  transform: translateY(0);
+}
+
+/* Close button must not feel like part of the card click */
+.widget-close {
+  cursor: pointer;
+}
+
 .widget-close{
   position: absolute;
   top: 10px;
@@ -524,18 +516,15 @@ html, body{
   transition: opacity 120ms ease, transform 120ms ease, background 120ms ease;
 }
 
-/* Show on hover */
 .grid-item:hover .widget-close{
   opacity: 1;
   transform: scale(1);
 }
 
-/* Hover feedback */
 .widget-close:hover{
   background: rgba(255,70,70,0.9);
 }
 
-/* Optional: subtle hover glow on widget */
 .grid-item::after{
   content: "";
   position: absolute;
@@ -549,4 +538,40 @@ html, body{
 
 .grid-item:hover::after{
   opacity: 1;
+}
+
+/* ==========================================================================
+   19) Widget size constraints (ABSOLUTE, Packery-safe)
+   ========================================================================== */
+
+/* Terminal — wide but capped */
+.grid-item--terminal {
+  width: 100%;
+  max-width: 1280px;
+  height: 480px;
+}
+
+/* Camera & Compass — square widgets */
+.grid-item--camera,
+.grid-item--compass {
+  width: 480px;
+  height: 480px;
+}
+
+/* Overview — small tall */
+.grid-item--overview {
+  width: 218px;
+  height: 240px;
+}
+
+/* Generic / fallback widget */
+.grid-item:not(
+  .grid-item--terminal,
+  .grid-item--camera,
+  .grid-item--compass,
+  .grid-item--overview,
+  .grid-item--wide
+) {
+  width: 218px;
+  height: 200px;
 }
