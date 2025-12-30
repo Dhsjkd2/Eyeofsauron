@@ -16,12 +16,12 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
-      contextIsolation: true,
+      contextIsolation: true, // Needed for Preload scripts
       sandbox: true,
     },
   });
 
-  win.loadFile(path.join(__dirname, 'app/pages/index.html'));
+  win.loadFile(path.join(__dirname, 'app/pages/connection.html'));
   win.once('ready-to-show', () => win.show());
 }
 
