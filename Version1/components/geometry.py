@@ -16,8 +16,8 @@ def get_angle(center, x, y):
 
 def distance_equation(theta):
     a = 0.0111 #Mirror Equation
-    c = 115 #Camera Heights
-    m = 60 #Mirror Height
+    c = 90 #Camera Heights
+    m = 80 #Mirror Height
     cot_t = 1 / math.tan(theta)
     expr = cot_t - math.sqrt(cot_t**2 - 4*a*c)
     p = expr/(2*a)
@@ -33,3 +33,7 @@ def compute_vector(center, x, y):
     x_comp = math.cos(math.radians(balldir))
     y_comp = math.sin(math.radians(balldir))
     return balldir, truedist, x_comp, y_comp
+
+def compute_goal(center, x, y):
+    heading, _, _, _ = compute_vector(center, x, y)
+    return heading

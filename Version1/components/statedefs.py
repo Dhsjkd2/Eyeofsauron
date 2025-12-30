@@ -86,6 +86,11 @@ class Testing(State):
         return None
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
     def update(self, ctx, **data) -> Optional[Transition]:
+        def floating(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0.0
         # validate CTX
         if not ctx:
             raise Warning("Global data struct not passed in")
@@ -98,89 +103,79 @@ class Testing(State):
         data_struct = ctx['output_struct']
         # logic here-stationary ball assumption.
 
-        with data_lock:
-            ball_dist = data_struct.ball_dist
-            ball_dir = data_struct.ball_dir
-            yellowdir = data_struct.yellow_goal.dir
-            yellowgoal = data_struct.yellow_goal.found
-            bluedir = data_struct.blue_goal.dir
-            bluegoal = data_struct.blue_goal.found
-        
+        #GOAL TRACKING
+        homegoal = 1 #(1: blue, 2: yellow)
         #Default
         movedir = -1.0
         xcomp = 0.0
         ycomp = 0.0
-        move_pwr = 0.0
         direction = 0.0
-    
-        #ALL CODE ASSUMES DIRECTION IS CORRECT
-  
-        if ball_dir != -1 and ball_dist>0: #If there is some ball direction and distance
-            ball_x = ball_dist*math.cos(math.radians(ball_dir)) #Ball coordinates
-            ball_y = ball_dist*math.sin(math.radians(ball_dir))
+        bluedir = 0.0
+        yellowdir = 0.0
+        yaw = 0.0
 
+        with data_lock:
+            ball_dist = data_struct.ball_dist
+            ball_dir = data_struct.ball_dir
+            yellowdir = floating(data_struct.goal_yellow)
+            bluedir = floating(data_struct.goal_blue)
+            #yellowgoal = data_struct.yellow_goal.found
+            #bluegoal = data_struct.blue_goal.found
 
-            if -5 < ball_x < 5 and ball_y > 5: #If the ball is in the robot's capture range.
-                time.sleep(0.5) #wait
+        #Converting Ball Direction
+        ball_dir = (ball_dir-90) % 360  
+        if ball_dir > 180:
+            direction = (360-ball_dir)
+        else: 
+            direction = -(ball_dir)
 
-                if bluegoal and bluedir != -1:
-                # Aim directly at blue goal
-                    direction = bluedir % 360.0
-                else:
-                # If not, just push in the ball's forward direction
-                    direction = ball_dir % 360.0
-
-                #move the ball in the goal direction
-                xcomp = math.cos(math.radians(direction))
-                ycomp = math.sin(math.radians(direction))
-                movedir = float(direction)
-                move_pwr=1.0
-
-            #If it's not in the capture range
-            else:
-                offset_behind = 50.0
-                target_x=ball_x
-                target_y=ball_y-offset_behind #sets the target position.
-                target_dist=math.hypot(target_x, target_y)
-
-                if target_dist > 1e-3: #avoid jitter
-                    direction = math.degrees(math.atan2(target_y, target_x)) % 360.0
-                    xcomp = math.cos(math.radians(direction)) #move an x-component of target
-                    ycomp = math.sin(math.radians(direction)) #move a y-component of target
-                    movedir=float(direction)
-
-                    if target_dist < 50.0: #speeds at different distances
-                        move_pwr = 0.4
-                    elif target_dist < 100.0:
-                        move_pwr = 0.8
-                    else:
-                        move_pwr = 1.0
-                else: #just don't move
-                    movedir = -1.0
-                    xcomp = 0.0
-                    ycomp = 0.0
-                    move_pwr = 0.0
+        #Setting Yaw
+        if homegoal == 1:
+            goalyaw = bluedir
+        if homegoal == 2:
+            goalyaw = yellowdir
+        
+        if ball_dist<200 and -15 < direction <25 and data_struct.ball_exists:
+            yaw = (goalyaw-180) % 360
+            pidtarget = 0 
+            ballcaptured = 1
         else:
-            #invalid ball direction and ball distance
-            movedir = -1.0
-            xcomp = 0.0
-            ycomp = 0.0
-            move_pwr = 0.0
+            yaw= float(0.0)
+            pidtarget = 1
+            ballcaptured = -1
+        
+        #orbiting constant 
+        if abs(ball_dist)>700:
+            ball_dist = 700
+        else:
+            ball_dist = abs(ball_dist)
 
-        print("direction:", round(direction, 2),"ball_dir:", round(ball_dir, 2),"ball_dist:", round(ball_dist, 2),"move_pwr:", round(move_pwr, 2))
+
+        #Direction of movement
+        constant = 1.0 + 1.2 * math.exp(-ball_dist / 800.0) 
+        movedir = (direction*constant)
+
+        if movedir <= -180:
+            movedir = 360-abs(movedir) 
+
+        elif movedir > 180:
+            movedir = -abs(360-movedir)
+
+        
+        print("direction:", round(direction, 2),"ball_dist:", round(ball_dist, 2),"Movedir: ", round(movedir, 2),"yaw: ", round(yaw,2), "ball captured: ", ballcaptured)
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = movedir
-            data_struct.output.move_pwr = move_pwr
+            data_struct.output.move_dir = movedir if data_struct.ball_exists else float(0.0)
+            data_struct.output.move_pwr = float(0.7) #if data_struct.ball_exists else 0.0
             data_struct.output.x_comp = xcomp 
             data_struct.output.y_comp = ycomp
-            data_struct.output.PID_target = 1
+            data_struct.output.PID_target = pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(0.0) # set your target yaw
-            data_struct.output.dribbler_speed = float(0.0) # set the dribbler speed from 0 to 1
+            data_struct.output.desired_yaw = float(yaw) # set your targets yaw
+            data_struct.output.dribbler_speed = float(0.8) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state

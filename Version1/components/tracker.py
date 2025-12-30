@@ -14,6 +14,7 @@ class BallTracker:
     def __init__(self, loop=None, robot: dict[str: Any]=None):
         cv2.setUseOptimized(True)
         self.debug = True
+        self.tracking = True
         self.stats = True
         self.IMG_SIZE = 1000
         self.circle_threshold = 0.1
@@ -46,6 +47,8 @@ class BallTracker:
         self.x_comp = None
         self.y_comp = None
         self.sees_ball = False
+        self.yellowdir = 0
+        self.bluedir = 0
         self.callback_functions = [self.copy_data]
 
         # FPS
@@ -73,6 +76,7 @@ class BallTracker:
             self.data_struct.ball_dist = float(self.truedist if (self.truedist is not None) else -1)
             self.data_struct.goal_yellow = float(self.yellowdir if (self.yellowdir is not None) else -1)
             self.data_struct.goal_blue = float(self.bluedir if (self.bluedir is not None) else -1)
+            self.data_struct.ball_exists = self.sees_ball
 
     def process_frame(self, rgb_array, hsv_array):
         
@@ -87,7 +91,7 @@ class BallTracker:
         
         # cv2.circle(rgb_array, (480, 520), 50, 0, 255, -1)
         # mask_center = (mask_size[0] // 2, mask_size[1] // 2)
-        mask_center = (480, 550)
+        mask_center = (498, 544)
         self.center = mask_center
 
         # mirror_mask = np.zeros(mask_size, dtype=np.uint8)
@@ -96,7 +100,7 @@ class BallTracker:
         # hole_mask = np.ones(mask_size, dtype=np.uint8) * 255
         # cv2.circle(hole_mask, mask_center, 30, 0, -1)
 
-        cv2.circle(rgb_array, mask_center, 40, 0, 255, -1)
+        cv2.circle(rgb_array, mask_center, radius=80, color=(0, 0, 0), thickness=-1)
         #cv2.circle(hsv_array, mask_center, 40, 0, 255, -1)
 
 
@@ -111,7 +115,7 @@ class BallTracker:
         try:
                 
             new_mirror_mask = np.zeros(rgb_array.shape[:2], dtype=np.uint8)
-            cv2.circle(new_mirror_mask, mask_center, 480, 255, -1)
+            cv2.circle(new_mirror_mask, mask_center, 600, 255, -1)
             # inverted_mask = cv2.bitwise_not(new_mirror_mask)
             inverted_mask = new_mirror_mask
             rgb_array[:] = cv2.bitwise_and(rgb_array, rgb_array, mask=inverted_mask)
@@ -146,9 +150,10 @@ class BallTracker:
         orangecontours = [cnt for cnt in orangecontours if cv2.contourArea(cnt) > 8]
         bluecontours = [cnt for cnt in bluecontours if cv2.contourArea(cnt) > 40]
         yellowcontours = [cnt for cnt in yellowcontours if cv2.contourArea(cnt) > 40]
+        if self.tracking:
+            cv2.drawContours(rgb_array, orangecontours, -1, (0, 0, 255), 2)
         if self.debug:
             # Draw red outline around all contours
-            cv2.drawContours(rgb_array, orangecontours, -1, (0, 0, 255), 2)
             cv2.drawContours(rgb_array, bluecontours, -1, (0, 0, 255), 2)
             cv2.drawContours(rgb_array, yellowcontours, -1, (0, 0, 255), 2)
 
@@ -235,6 +240,7 @@ class BallTracker:
                 
             if self.sees_ball:
                 info_text = f"Ball Dir: {self.balldir:.1f}"
+                self.sees_ball = True
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
                 
                 #comp_text = f"X: {self.x_comp:.2f}, Y: {self.y_comp:.2f}"
@@ -242,6 +248,7 @@ class BallTracker:
             
             else:
                 info_text = f"No ball"
+                self.sees_ball = False
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
                 
                 
