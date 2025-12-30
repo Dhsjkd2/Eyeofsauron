@@ -58,3 +58,12 @@ app.on('second-instance', () => {
 	}
 });
 
+// Handle IPC requests
+
+ipcMain.on("tx", (event, args) => {
+  // Handle the message from renderer process
+  switch(args){
+    
+  }
+  win.webContents.send("rx", 'Response data');
+});
