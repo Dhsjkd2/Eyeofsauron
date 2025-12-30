@@ -18,6 +18,17 @@ const appAPIS = {
       // Deliberately strip event as it includes `sender`
       ipcRenderer.on(channel, (event, ...args) => func(...args));
     }
+  },
+  request: (channel, action, payload) => {
+    const actions = {
+      fs: ["readFile", "writeFile", "deleteFile"],
+      web: ["fetchData", "postData", "ping"],
+    };
+
+    if(!actions[action]?.includes(action)){
+      throw new Error("Invalid action requested");
+    }
+    return ipcRenderer.invoke(channel, action, payload);
   }
 }
 contextBridge.exposeInMainWorld('appAPI', appAPIS);

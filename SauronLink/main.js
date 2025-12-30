@@ -21,13 +21,44 @@ function createWindow() {
     },
   });
 
-  win.loadFile(path.join(__dirname, 'app/pages/connection.html'));
+  win.loadFile(path.join(__dirname, 'app/pages/index.html'));
   win.once('ready-to-show', () => win.show());
 }
 
 ipcMain.handle('app:get-version', () => app.getVersion());
 ipcMain.handle('app:get-system-time', async (event) => {return new Date().toLocaleString();});
+ipcMain.handle('', async (_event, msg) => {
+  const { channel, action, payload } = msg || {};
+  if(typeof channel !== 'string' || typeof action !== 'string'){
+    throw new Error("Invalid request format");
+  }
+  switch(channel){
+    case 'fs':
+      if(action === 'readFile'){
 
+      }
+      if(action === 'writeFile'){
+
+      }
+      if(action === 'deleteFile'){
+
+      }
+      break;
+    case 'web':
+      if(action === 'fetchData'){
+
+      }
+      if(action === 'postData'){
+
+      }
+      if(action === 'ping'){
+
+      }
+      break;
+    default:
+      throw new Error("Unknown channel");
+  }
+});
 
 app.whenReady().then(() => {
   createWindow();
@@ -58,12 +89,3 @@ app.on('second-instance', () => {
 	}
 });
 
-// Handle IPC requests
-
-ipcMain.on("tx", (event, args) => {
-  // Handle the message from renderer process
-  switch(args){
-    
-  }
-  win.webContents.send("rx", 'Response data');
-});

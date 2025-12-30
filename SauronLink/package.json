@@ -8,8 +8,18 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+
+    "dev": "electron .",
+
+    "lint": "xo",
     "test": "npm run lint",
-    "lint": "xo"
+    
+    "clean": "rimraf dist build",
+
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+
+    "postinstall": "electron-builder install-app-deps"
   },
   "devDependencies": {
     "electron": "^38.2.2",

@@ -1,18 +1,27 @@
-var elem = document.querySelector('.grid');
-var pckry = new Packery( elem, {
-  // options
-  itemSelector: '.grid-item',
-  gutter: 5,
-  percentPosition: true,
-  columnWidth: '.grid-sizer'
+// Init packery
+window.addEventListener("DOMContentLoaded", () => {
+  const grid = document.querySelector(".grid");
+  if (!grid) return;
+
+  const pckry = new Packery(grid, {
+    itemSelector: ".grid-item",
+    columnWidth: ".grid-sizer",
+    gutter: 18,           // MUST match --gap
+    percentPosition: true
+  });
+
+  // Re-layout on resize (debounced)
+  let t;
+  window.addEventListener("resize", () => {
+    clearTimeout(t);
+    t = setTimeout(() => pckry.layout(), 60);
+  });
+
+  // store it globally so you can remove widgets later
+  window.pckry = pckry;
 });
 
-// element argument can be a selector string
-//   for an individual element
-var pckry = new Packery( '.grid', {
-  // options
-});
-
+// Set version label
 async function setVersionLabel() {
   try {
     const v = await window.appAPI.getVersion();
@@ -23,3 +32,30 @@ async function setVersionLabel() {
   }
 }
 setVersionLabel();
+
+// Declare function to remove widgets
+function removeWidget(selector) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  window.pckry.remove(el);
+  window.pckry.shiftLayout();
+}
+
+// 
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest(".widget-close");
+  if (!btn) return;
+
+  const item = btn.closest(".grid-item");
+  if (!item || !window.pckry) return;
+
+  // Optional: fade-out animation
+  item.style.transition = "opacity 150ms ease, transform 150ms ease";
+  item.style.opacity = "0";
+  item.style.transform = "scale(0.96)";
+
+  setTimeout(() => {
+    window.pckry.remove(item);
+    window.pckry.shiftLayout();
+  }, 150);
+});
