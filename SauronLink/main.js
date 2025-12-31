@@ -21,7 +21,7 @@ function createWindow() {
     },
   });
 
-  win.loadFile(path.join(__dirname, 'app/pages/index.html'));
+  win.loadFile(path.join(__dirname, 'app/pages/connection.html'));
   win.once('ready-to-show', () => win.show());
   win.maximize();
 }

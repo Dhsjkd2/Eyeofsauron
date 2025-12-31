@@ -1,69 +1,132 @@
-// Init packery
+let pckry = null;
+
 window.addEventListener("DOMContentLoaded", () => {
-  const grid = document.querySelector(".grid");
-  if (!grid) return;
+  // ---------- Views ----------
+  const views = {
+    dashboard: document.getElementById("view-dashboard"),
+    detail: document.getElementById("view-detail"),
+  };
 
-  const pckry = new Packery(grid, {
-    itemSelector: ".grid-item",
-    columnWidth: ".grid-sizer",
-    gutter: 10,           // MUST match --gap
-    percentPosition: true
-  });
+  let currentView = "dashboard";
 
-  // Re-layout on resize (debounced)
-  let t;
-  window.addEventListener("resize", () => {
-    clearTimeout(t);
-    t = setTimeout(() => pckry.layout(), 60);
-  });
+  const detailContent = document.getElementById("detail-content");
+  const detailTitle = document.getElementById("detail-title");
+  const backBtn = document.getElementById("btn-back");
 
-  // store it globally so you can remove widgets later
-  window.pckry = pckry;
-});
+  function showView(viewName) {
+    if (viewName === currentView) return;
 
-// Set version label
-async function setVersionLabel() {
-  try {
-    const v = await window.appAPI.getVersion();
-    const el = document.getElementById('version-label');
-    if (el) el.textContent = `v${v}`;
-  } catch (e) {
-    console.error('Failed to get version:', e);
+    const from = views[currentView];
+    const to = views[viewName];
+    if (!from || !to) return;
+
+    to.hidden = false;
+    from.hidden = false;
+
+    // If you later add CSS animations, these classes will animate:
+    to.classList.add("enter");
+    from.classList.add("exit");
+
+    setTimeout(() => {
+      from.hidden = true;
+      from.classList.remove("exit");
+      to.classList.remove("enter");
+      currentView = viewName;
+
+      if (viewName === "dashboard" && pckry) pckry.layout();
+    }, 180);
   }
-}
-setVersionLabel();
 
-// Declare function to remove widgets
-function removeWidget(selector) {
-  const el = document.querySelector(selector);
-  if (!el) return;
-  window.pckry.remove(el);
-  window.pckry.shiftLayout();
-}
+  function openDetail(route) {
+    const tpl = document.getElementById(`tpl-${route}`);
+    if (!tpl) {
+      console.warn(`No template found for route: ${route}`);
+      return;
+    }
 
-// 
-document.addEventListener("click", (e) => {
-  const btn = e.target.closest(".widget-close");
-  if (!btn) return;
+    if (detailTitle) detailTitle.textContent = route;
+    if (detailContent) {
+      detailContent.innerHTML = "";
+      detailContent.appendChild(tpl.content.cloneNode(true));
+    }
 
+    showView("detail");
+  }
+
+  if (backBtn) {
+    backBtn.addEventListener("click", () => showView("dashboard"));
+  }
+
+  // ---------- Packery ----------
   const grid = document.querySelector(".grid");
-  e.stopPropagation();
-  const item = btn.closest(".grid-item");
-  if (!grid || !item || !window.pckry) return;
+  if (grid) {
+    pckry = new Packery(grid, {
+      itemSelector: ".grid-item",
+      columnWidth: ".grid-sizer",
+      gutter: 10,
+      percentPosition: true,
+    });
 
-  // Fade-out
-  item.style.transition = "opacity 150ms ease, transform 150ms ease";
-  item.style.opacity = "0";
-  item.style.transform = "scale(0.96)";
+    // Optional: Draggabilly hookup (only if you want drag)
+    grid.querySelectorAll(".grid-item").forEach((item) => {
+      const draggie = new Draggabilly(item);
+      pckry.bindDraggabillyEvents(draggie);
+    });
 
-  setTimeout(() => {
-    window.pckry.remove(item);
-    window.pckry.shiftLayout();
+    let t;
+    window.addEventListener("resize", () => {
+      clearTimeout(t);
+      t = setTimeout(() => pckry && pckry.layout(), 60);
+    });
+  }
 
-  }, 150);
+  // ---------- Click handling (close vs open) ----------
+  document.addEventListener("click", (e) => {
+    // 1) Close button
+    const closeBtn = e.target.closest(".widget-close");
+    if (closeBtn) {
+      e.stopPropagation();
 
-  const widget = e.target.closest(".grid-item");
-  if (!widget) return;
-  // Redirect user to more comprehensive view of the widget
+      const item = closeBtn.closest(".grid-item");
+      if (!item || !pckry) return;
 
+      if (item.dataset.closeable === "false") return;
+
+      item.style.transition = "opacity 150ms ease, transform 150ms ease";
+      item.style.opacity = "0";
+      item.style.transform = "scale(0.96)";
+
+      setTimeout(() => {
+        pckry.remove(item);
+        pckry.shiftLayout();
+
+        // If everything (except terminal) got closed, you can restore later here.
+        // For now: do nothing.
+      }, 150);
+
+      return;
+    }
+
+    // 2) Click anywhere on widget => open detail (unless disabled)
+    const widget = e.target.closest(".grid-item");
+    if (!widget) return;
+
+    if (widget.dataset.clickable === "false") return;
+
+    const route = widget.dataset.route;
+    if (!route) return;
+
+    openDetail(route);
+  });
+
+  // ---------- Version label ----------
+  (async function setVersionLabel() {
+    try {
+      const v = await window.appAPI?.getVersion?.();
+      const el = document.getElementById("version-label");
+      if (el && v != null) el.textContent = `v${v}`;
+    } catch (e) {
+      console.error("Failed to get version:", e);
+    }
+  })();
 });
