@@ -20,16 +20,16 @@ window.addEventListener("DOMContentLoaded", () => {
     const to = views[viewName];
     if (!from || !to) return;
 
+    // Hide the current view immediately to prevent any flash
+    from.hidden = true;
+    from.classList.remove("exit");
+
+    // Show the new view immediately
     to.hidden = false;
-    from.hidden = false;
 
-    // If you later add CSS animations, these classes will animate:
+    // Optional: if you add CSS animations later, use these hooks
     to.classList.add("enter");
-    from.classList.add("exit");
-
     setTimeout(() => {
-      from.hidden = true;
-      from.classList.remove("exit");
       to.classList.remove("enter");
       currentView = viewName;
 

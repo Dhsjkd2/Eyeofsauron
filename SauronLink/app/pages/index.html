@@ -37,6 +37,7 @@
           <header class="widget-title">Camera</header>
           <div class="widget-preview" id="preview-camera">
             <!-- e.g. small live feed canvas/img -->
+             <img id="camera-preview" alt="Camera View">
           </div>
         </article>
 
@@ -52,6 +53,10 @@
           <header class="widget-title">Compass</header>
           <div class="widget-preview" id="preview-compass">
             <!-- e.g. animated compass needle (simplified) -->
+             <div class="compass-preview">
+              <img id="compass-body" src=""alt="">
+              <img id="compass-needle" src="" alt="">
+             </div>
           </div>
         </article>
 
@@ -67,6 +72,29 @@
           <header class="widget-title">Overview</header>
           <div class="widget-preview" id="preview-overview">
             <!-- e.g. simplified stats -->
+             <div id="overview-preview">
+
+             </div>
+          </div>
+        </article>
+
+        <article class="grid-item grid-item--linesensor"
+                 data-route="misc"
+                 data-clickable="true"
+                 data-closeable="true"
+                 role="button"
+                 tabindex="0"
+                 aria-label="Open Widget">
+          <button class="widget-close" type="button" aria-label="Close Widget">×</button>
+
+          <header class="widget-title">Line sensor</header>
+          <div class="widget-preview">
+            <!-- placeholder -->
+             <div class="linesensor-preview">
+              <canvas id="linesensor-preview" width="360" height="360">
+
+              </canvas>
+             </div>
           </div>
         </article>
 
@@ -95,6 +123,7 @@
           <header class="widget-title">Terminal</header>
           <div class="widget-preview" id="preview-terminal">
             <!-- small terminal preview -->
+             <pre class="terminal-output" id="terminal-preview"></pre>
           </div>
         </article>
       </div>
@@ -121,6 +150,7 @@
         <h1>Camera</h1>
         <div id="camera-full">
           <!-- full camera view -->
+           <img id="camera-full" alt="Camera Stream">
         </div>
       </section>
     </template>
@@ -130,6 +160,26 @@
         <h1>Compass</h1>
         <div id="compass-full">
           <!-- full compass + heading text -->
+          <div class="compass-full">
+            <img id="compass-body" src="" alt="">
+            <img id="compass-needle" src="" alt="">
+            <div id="compass-heading">
+              Heading: <span id="compass-heading-value">0</span>°
+            </div>
+          </div>
+        </div>
+      </section>
+    </template>
+
+    <template id="tpl-linesensor">
+      <section class="page page-linesensor">
+        <h1>Line Sensor</h1>
+        <div id="linesensor-full">
+          <!-- full line sensor view -->
+          <canvas id="linesensor-full" width="360" height="360"></canvas>
+          <div id="linesensor-data">
+            Line in: <span id="linesensor-data-value">N/A</span>
+          </div>
         </div>
       </section>
     </template>
@@ -145,7 +195,9 @@
   
   </main>
   <!-- Watermarks -->
-  <div class="watermark left">© Team I4C</div>
-  <div class="watermark right" id="version-label">v0.0.0</div>
+  <footer>
+    <div class="watermark left">© Team I4C</div>
+    <div class="watermark right" id="version-label">v0.0.0</div>
+  </footer>
 </body>
 </html>
