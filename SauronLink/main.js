@@ -3,6 +3,18 @@ const fs = require('fs');
 const { app, BrowserWindow, ipcMain, nativeImage } = require('electron/main');
 const { get } = require('http');
 
+// Check if config file exists, if not create it
+const default_conf_fp = path.join(__dirname, 'app/assets', 'default-schema.json'); // file of the default schema, shipped with the app
+let user_conf;
+try{
+  user_conf = JSON.parse(fs.readFileSync());
+}catch(err){
+  // If file doesn't exist, create default config (using fs)
+  console.warn("User config not found, creating default config.");
+  fs.copyFile(default_conf_fp, user_conf_fp);
+  user_conf = JSON.parse(fs.readFileSync());
+}
+
 function createWindow() {
   const iconPath = path.join(__dirname, 'app/assets', 'favico.ico'); // absolute
 
@@ -89,4 +101,3 @@ app.on('second-instance', () => {
 		mainWindow.show();
 	}
 });
-
