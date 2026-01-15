@@ -11,5 +11,5 @@ async function setVersionLabel() {
 setVersionLabel();
 
 function connect(){
-  window.location.replace("index.html");
+  window.location.replace("index.html"); // placeholder
 }

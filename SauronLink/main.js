@@ -4,15 +4,16 @@ const { app, BrowserWindow, ipcMain, nativeImage } = require('electron/main');
 const { get } = require('http');
 
 // Check if config file exists, if not create it
-const default_conf_fp = path.join(__dirname, 'app/assets', 'default-schema.json'); // file of the default schema, shipped with the app
+const default_conf_fp = path.join(__dirname, 'app', 'assets', 'default-schema.json'); // file of the default schema, shipped with the app
+const user_conf_fp = path.join(app.getPath('userData'), 'user-config.json'); // file of the user schema, stored in app data
 let user_conf;
 try{
-  user_conf = JSON.parse(fs.readFileSync());
+  user_conf = JSON.parse(fs.readFileSync(user_conf_fp, "utf-8"));
 }catch(err){
   // If file doesn't exist, create default config (using fs)
-  console.warn("User config not found, creating default config.");
-  fs.copyFile(default_conf_fp, user_conf_fp);
-  user_conf = JSON.parse(fs.readFileSync());
+  console.warn("User config not found, creating default config.", err?.message);
+  fs.copyFileSync(default_conf_fp, user_conf_fp);
+  user_conf = JSON.parse(fs.readFileSync(user_conf_fp, "utf-8"));
 }
 
 function createWindow() {
@@ -48,7 +49,7 @@ ipcMain.handle('', async (_event, msg) => {
   switch(channel){
     case 'fs':
       if(action === 'readFile'){
-
+        
       }
       if(action === 'writeFile'){
 
