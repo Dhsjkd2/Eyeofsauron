@@ -12,7 +12,8 @@
     <h1>Welcome to SauronLink</h1>
     <p>Connect to the Eye to begin.</p>
 
-    <input class="input" type="text" placeholder="Enter address..." id="http-address"/>
+    <input class="input" type="text" placeholder="Enter address..." id="http-address" list="host-suggestions"/>
+    <datalist id="host-suggestions"></datalist>
 
     <button class="btn btn-primary btn-lg" onclick="connect()">Connect</button>
   </div>
