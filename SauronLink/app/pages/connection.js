@@ -14,12 +14,9 @@ function connect(){
   window.location.replace("index.html"); // placeholder
 }
 
-const host_options = [];
+const host_options = ["a", "b", "c"];
 
 const dataList = document.getElementById("host-suggestions");
-
-// Function to search for all possible hosts
-
 
 // Function to add all hosts to the suggestions list
 function updateHostSuggestions(found_hosts){
@@ -34,3 +31,6 @@ function updateHostSuggestions(found_hosts){
 
   dataList.appendChild(frag);
 }
+
+// Test
+updateHostSuggestions(host_options);
