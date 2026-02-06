@@ -14,10 +14,16 @@
     "clean": "rimraf dist build",
     "pack": "electron-builder --dir",
     "dist": "electron-builder",
-    "postinstall": "electron-builder install-app-deps"
+    "postinstall": "electron-builder install-app-deps",
+    "tw:watch": "npx @tailwindcss/cli -i ./app/style/tailwind.input.css -o ./app/style/tailwind.css --watch",
+    "tw:build": "npx @tailwindcss/cli -i ./app/style/tailwind.input.css -o ./app/style/tailwind.css --minify",
+    "proto:build": "pbjs -t static-module -w commonjs -o app/assets/proto/v1.js app/assets/proto/v1.proto && pbts -o app/assets/proto/v1.d.ts app/assets/proto/v1.js"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.1.18",
     "electron": "^38.2.2",
+    "protobufjs-cli": "^2.0.0",
+    "tailwindcss": "^4.1.18",
     "xo": "^0.51.0"
   },
   "dependencies": {
@@ -67,6 +73,7 @@
     "packery": "^3.0.0",
     "pend": "^1.2.0",
     "progress": "^2.0.3",
+    "protobufjs": "^8.0.0",
     "pump": "^3.0.3",
     "quick-lru": "^5.1.1",
     "resolve-alpn": "^1.2.1",
@@ -81,6 +88,7 @@
     "undici-types": "^6.21.0",
     "universalify": "^0.1.2",
     "wrappy": "^1.0.2",
+    "ws": "^8.19.0",
     "yauzl": "^2.10.0"
   },
   "keywords": []

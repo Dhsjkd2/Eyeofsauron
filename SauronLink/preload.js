@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 const appAPIS = {
   getVersion: () => ipcRenderer.invoke('app:get-version'), // Used for version watermark
   getDateTime: () => ipcRenderer.invoke('app:get-system-time'),  // Used for timers
+  startTimer: ({hostname, intervalMS}) => ipcRenderer.invoke('sys:timeout-start', {hostname, intervalMS}), // Start a one-shot timer to check system status
+  stopTimer: () => ipcRenderer.invoke('sys:timeout-stop'), // Stop the timer
+  createNotif: ({title, body}) => ipcRenderer.invoke('sys:notif', {title, body}), // Create a system notification
   // sending and receiving messages from main and renderer
   send: (channel, data) => {
     let validChannels = ["tx"]; // List of valid channels

@@ -5,21 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
   <title>SauronLink</title>
 
-  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../style/tailwind.css" />
   <link rel="icon" href="../assets/SauronLink.ico" />
 
-  <script src="packery.pkgd.min.js"></script>
-  <script src="draggabilly.pkgd.min.js"></script>
+  <script src="../assets/vendor/draggabilly.pkgd.min.js"></script>
+  <script src="../assets/vendor/packery.pkgd.min.js"></script>
 
-  <script src = "index.js" defer></script>
+  <script type="module" src="index.js"></script>
+  <script src="widgets/camera.js" defer></script>
+  <script src="widgets/compass.js" defer></script>
+  
 
 </head>
 
 <body>
   <main id = "app">
-    <!-- =======================
-         DASHBOARD VIEW (Packery)
-         ======================= -->
     <section id="view-dashboard" aria-label="Dashboard">
       <div class="grid" id="dashboard-grid">
         <div class="grid-sizer" aria-hidden="true"></div>
@@ -36,8 +36,7 @@
           <!-- lightweight dashboard preview -->
           <header class="widget-title">Camera</header>
           <div class="widget-preview" id="preview-camera">
-            <!-- e.g. small live feed canvas/img -->
-             <img id="camera-preview" alt="Camera View">
+             <img id="camera-preview" alt="Camera View" style="display:none;">
           </div>
         </article>
 
@@ -52,7 +51,6 @@
 
           <header class="widget-title">Compass</header>
           <div class="widget-preview" id="preview-compass">
-            <!-- e.g. animated compass needle (simplified) -->
              <div class="compass-preview">
               <img id="compass-body" src=""alt="">
               <img id="compass-needle" src="" alt="">
@@ -71,7 +69,6 @@
 
           <header class="widget-title">Overview</header>
           <div class="widget-preview" id="preview-overview">
-            <!-- e.g. simplified stats -->
              <div id="overview-preview">
               <ul class="overview-list-preview">
                 <li id="overview-battery-preview">
@@ -109,7 +106,6 @@
           </div>
         </article>
 
-        <!-- Placeholder/Misc: not clickable, closeable -->
         <article class="grid-item grid-item--small"
                  data-route="misc"
                  data-clickable="true"
@@ -125,7 +121,7 @@
           </div>
         </article>
 
-        <!-- Terminal: not clickable, not closeable -->
+
         <article class="grid-item grid-item--terminal"
                  data-route="terminal"
                  data-clickable="false"
@@ -133,16 +129,13 @@
                  aria-label="Terminal">
           <header class="widget-title">Terminal</header>
           <div class="widget-preview" id="preview-terminal">
-            <!-- small terminal preview -->
              <pre class="terminal-output" id="terminal-preview"></pre>
           </div>
         </article>
       </div>
     </section>
 
-    <!-- =======================
-         DETAIL VIEW (Zoomed page)
-         ======================= -->
+
     <section id="view-detail" hidden aria-label="Detail view">
       <header class="detail-bar">
         <button id="btn-back" type="button" aria-label="Back to dashboard">← Back</button>
@@ -153,15 +146,13 @@
       <div id="detail-content"></div>
     </section>
 
-    <!-- =======================
-         TEMPLATES (Full pages)
-         ======================= -->
+
     <template id="tpl-camera">
       <section class="page page-camera">
         <h1>Camera</h1>
         <div id="camera-full">
           <!-- full camera view -->
-           <img id="camera-full" alt="Camera Stream">
+           <img id="camera-full" alt="Camera Stream" style="display:none;">
         </div>
       </section>
     </template>

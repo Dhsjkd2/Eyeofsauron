@@ -1,3 +1,5 @@
+let hosturl;
+
 async function setVersionLabel() {
   try {
     const v = await window.appAPI.getVersion();
@@ -10,11 +12,13 @@ async function setVersionLabel() {
 }
 setVersionLabel();
 
-function connect(){
+async function connect(){
+  await window.appAPI.createNotif({title: "Connection Attempt", body: `Trying to connect to ${hosturl}`});
   window.location.replace("index.html"); // placeholder
+  window.currentStreamHost = "192.168.1.42";
 }
 
-const host_options = ["a", "b", "c"];
+const host_options = ["a", "b", "c"]; // placeholder
 
 const dataList = document.getElementById("host-suggestions");
 

@@ -41,5 +41,6 @@ message UndercarriageInfo {
     float line_dir = 1;
     float line_dist = 2;
     float yaw = 3;
-    uint32 button_states = 4; // bitmask for the state of each specific button
+    bool target_yellow = 4;
+    bool target_blue = 5;
 }

@@ -1,7 +1,16 @@
+//import {initLineSensor} from "./widgets/linesensor.js";
+//import {initCompass} from "./widgets/compass.js";
+
 let pckry = null;
 
+// line sensor variables
+let linesensorPreview;
+let linesensorFull;
+
+let prevLine = Array(32).fill(false);
+let prevDir = "N/A";
+
 window.addEventListener("DOMContentLoaded", () => {
-  // ---------- Views ----------
   const views = {
     dashboard: document.getElementById("view-dashboard"),
     detail: document.getElementById("view-detail"),
@@ -35,6 +44,26 @@ window.addEventListener("DOMContentLoaded", () => {
 
       if (viewName === "dashboard" && pckry) pckry.layout();
     }, 180);
+
+    // Rendering graphics - Load all the basic templates for the graphics
+
+    // Line sensor
+
+    const previewLineCanvas = document.getElementById("linesensor-preview");
+    if(previewLineCanvas){
+      /*
+      linesensorPreview = initLineSensor({
+        canvas: previewLineCanvas,
+        direction: null,
+        nums_sensors: 32,
+        dot_radius: 5,
+      });
+      linesensorPreview.setDots(prevLine)
+      */
+    }
+
+    // Compass
+    
   }
 
   function openDetail(route) {
@@ -98,11 +127,20 @@ window.addEventListener("DOMContentLoaded", () => {
 
       setTimeout(() => {
         pckry.remove(item);
-        pckry.shiftLayout();
+        pckry.layout();
 
-        // If everything (except terminal) got closed, you can restore later here.
-        // For now: do nothing.
+        requestAnimationFrame(()=>{
+          const grid = document.querySelector(".grid");
+          const remaining = pckry.getItemElements();
+
+          const nonTerminal = remaining.filter(
+            (el) => el.dataset.closeable !== "false"
+          );
+          if (nonTerminal.length === 0) location.reload();
+        });
       }, 150);
+      
+      
 
       return;
     }
@@ -118,7 +156,6 @@ window.addEventListener("DOMContentLoaded", () => {
 
     openDetail(route);
   });
-
   // ---------- Version label ----------
   (async function setVersionLabel() {
     try {
