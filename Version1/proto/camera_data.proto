@@ -44,3 +44,9 @@ message UndercarriageInfo {
     bool target_yellow = 4;
     bool target_blue = 5;
 }
+
+message UndercarriageBtns {
+    bool btn1 = 1;
+    bool btn2 = 2;
+    bool btn3 = 3;
+}

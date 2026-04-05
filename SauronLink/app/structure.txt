@@ -1,0 +1,12 @@
+
+C:\Users\PARBU\OneDrive\Documents\GitHub\Eyeofsauron\SauronLink\app
+├── assets/
+├── pages/
+├── structure.txt
+└── style/
+
+directory: 3 file: 1
+
+
+
+[2K[1G

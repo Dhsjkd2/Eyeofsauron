@@ -4,6 +4,7 @@ from threading import Lock
 import proto.camera_data_pb2 as cam_data
 from dataclasses import dataclass
 from enum import Enum, auto
+from components import buttons
 
 # the code needs to be non-blocking hence the async
 
@@ -13,12 +14,14 @@ UNDERCARRIAGE_PORT = 'COM6'
 class MessageType(Enum):
     UNDERCARRIAGE_CMD = auto()
     UNDERCARRIAGE_INFO = auto()
+    UNDERCARRIAGE_BTNS = auto()
 
 class UARTChannel:
     def __init__(self, baud:int, commport:str, par=None, robot=None):
         self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05)
         self.tx_queue = asyncio.Queue(maxsize=10) # added for thread safety
         self.rx_data = None
+        self.rx_btns = None
         if 'output_struct' not in robot:
             raise AttributeError("Output data structure not found in robot")
         if 'data_lock' not in robot:
@@ -113,6 +116,7 @@ class UARTChannel:
                     continue
                 else:
                     break
+            pb_type_raw = self.comm_port.read(size=1)    
             pb_len_raw = self.comm_port.read(size=1)
             if len(pb_len_raw) != 1:
                 raise IOError("Failed to read pb length")
@@ -123,9 +127,16 @@ class UARTChannel:
             calculated_checksum = self.get_crc(0, data)
             if(checksum != calculated_checksum):
                 raise ValueError(f"Checksum mismatch. Calculated: {calculated_checksum}. Got: {checksum}")
-            msg = cam_data.UndercarriageInfo()
-            msg.ParseFromString(data)
-            self.rx_data = msg # assign data
+            if(pb_type_raw == b'\x1c'):
+                msg = cam_data.UndercarriageInfo()
+                msg.ParseFromString(data)
+                self.rx_data = msg # assign data
+            elif(pb_type_raw == b'\x1d'):
+                # Buttons
+                msg = cam_data.UndercarriageBtns()
+                msg.ParseFromString(data)
+                self.rx_btns = msg
+                
         except:
             # flush the FIFO if any issues occur
             self.comm_port.reset_input_buffer()
@@ -212,7 +223,11 @@ class UARTChannel:
                                 self.output_struct.line_dir = float(self.rx_data.line_dir)
                                 self.output_struct.line_dist = float(self.rx_data.line_dist)
                                 self.output_struct.yaw = float(self.rx_data.yaw)
-                                self.output_struct.buttons = self.rx_data.button_states
+                                # Copy over the buttons states, make sure to check if they are already true so you don't overwrite them
+                                # Event handler should write them to false once done
+                                self.output_struct.buttons.btn_1 = bool(self.rx_btns.btn_1) if self.output_struct.buttons.btn_1 != True else self.output_struct.buttons.btn_1
+                                self.output_struct.buttons.btn_2 = bool(self.rx_btns.btn_2) if self.output_struct.buttons.btn_2 != True else self.output_struct.buttons.btn_2
+                                self.output_struct.buttons.btn_3 = bool(self.rx_btns.btn_3) if self.output_struct.buttons.btn_3 != True else self.output_struct.buttons.btn_3
                     await asyncio.sleep(0.001)
                 except Exception as e:
                     #print(f"Error: {e}")

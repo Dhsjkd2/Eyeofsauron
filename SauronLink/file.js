@@ -122,10 +122,51 @@ function cleanupBackups(folderPath) {
   console.log("[cleanupBackups] Cleanup complete. Final size:", sum, "bytes");
 }
 
+function isObj(v){
+  return v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function enforceSchema(defaultSchema, userConfig){
+  function iterate(def, usr){
+    if(Array.isArray(def)){
+      if(!Array.isArray(usr)) return JSON.parse(JSON.stringify(def));
+      return usr;
+    }
+
+    if(isObj(def)){
+      if(!isObj(usr)) return JSON.parse(JSON.stringify(def));
+
+      const out = {};
+
+      for(const key in def){
+        out[key] = iterate(def[key], usr[key]);
+      }
+      return out;
+    }
+
+    if(typeof usr !== typeof def) return def;
+    return usr;
+  }
+
+  return iterate(defaultSchema, userConfig);
+}
+
+function verifySchema(defaultPath, userPath){
+  const def = JSON.parse(fs.readFileSync(defaultPath, "utf-8"));
+  const usr = JSON.parse(fs.readFileSync(userPath, "utf-8"));
+
+  const enforced = enforceSchema(def, usr);
+
+  fs.writeFileSync(userPath, JSON.stringify(enforced, null, 2));
+  return enforced;
+}
+
+
 
 module.exports = {
     readFile,
     writeFile,
     deleteFile,
-    cleanupBackups
+    cleanupBackups,
+    verifySchema
 };

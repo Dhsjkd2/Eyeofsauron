@@ -28,10 +28,15 @@ const appAPIS = {
       web: ["fetchData", "postData", "ping"],
     };
 
-    if(!actions[action]?.includes(action)){
+    if(!actions[channel]?.includes(action)){
       throw new Error("Invalid action requested");
     }
     return ipcRenderer.invoke(channel, action, payload);
-  }
+  },
+  verifyHost: (host) => ipcRenderer.invoke('', {channel: 'ws', action: 'verify', payload: host}), // Verify if a host is alive
+  scanLanForHosts: (options) => ipcRenderer.invoke('', {channel: 'ws', action: 'scan', payload: options}), // Scan LAN for hosts
+  initWebsocket: (url) => ipcRenderer.invoke('', {channel: 'ws', action: 'connect', payload: url}), // Initialize WebSocket connection
+  onWSData: (cb) => ipcRenderer.on('ws:event', (event, packet) => cb(packet)), // Listen for WebSocket events
+  getHostUrl: () => ipcRenderer.invoke('', {channel: 'ws', action: 'getHostUrl'}), // Get the URL of the connected WebSocket host
 }
 contextBridge.exposeInMainWorld('appAPI', appAPIS);

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 import math
 from . import camera_data_pb2 as cam_data  # proto in the same package
+from . import buttons
 
 @dataclass(slots=True)
 class RobotDataAll:
@@ -21,7 +22,7 @@ class RobotDataAll:
     line_dir: Optional[float] = None
     line_dist: Optional[float] = None
     yaw: Optional[float] = None
-    button_states: int = 0
+    buttons: buttons.Buttons = None
 
     # ---------- helpers ----------
     @staticmethod

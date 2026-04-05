@@ -18,8 +18,44 @@ let mainWindow;
 let lastAlive;
 let timer;
 
+// Streaming host
 
+// Web app
+let webapp = null;
 
+// Ws
+let wsAlive = false;
+
+function ensureWebAppStart(){
+  if(webapp) return;
+
+  webapp = wireless.startServer({
+    port: 3002,
+    webRoot: path.join(__dirname, 'app')
+  });
+}
+
+function ensureWebAppStop(){
+  if(!webapp) return;
+
+  wireless.stopServer();
+  webapp = null;
+
+  console.log("Web app stopped");
+}
+
+function syncWebApp(){
+  if (wsAlive) ensureWebAppStart();
+  else ensureWebAppStop();
+}
+
+function setWsAlive(v){
+  // Used for the webapp hosting
+  const next = !!v;
+  if(wsAlive === next) return;
+  wsAlive = next;
+  syncWebApp();
+}
 
 function createWindow() {
   const iconPath = path.join(__dirname, 'app/assets', 'favico.ico'); // absolute
@@ -57,27 +93,26 @@ function createTimerOneShot({timeout_ms = 100, hostname}){
   }
   let running = false;
 
-  timer = setInterval(() =>{
+  timer = setInterval(async () =>{
     if(running) return; // Prevent overlapping pings
     running = true;
     
-    wireless.verifyHost(hostname, (isAlive) => {
-      running = false;
-
-      if(lastAlive === null){
-        // First run
+    try{
+      const isAlive = await wireless.verifyHost(hostname);
+      if(isAlive){
         lastAlive = isAlive;
         return;
-      } 
+      }
 
       if(isAlive !== lastAlive){
         lastAlive = isAlive;
-
-        // Something changed, insert logic here
-
-        console.log(`Connection status changed: ${isAlive ? 'Online' : 'Offline'}`);
+        console.log(`Host ${hostname} is not responding. Last alive: ${lastAlive}`);
       }
-    });
+    }catch(e){
+      console.warn(`Error during timer ping: ${e.message}`);
+    }finally{
+      running = false;
+    }
   }, timeout_ms);
 }
 function stopTimer(){
@@ -101,13 +136,13 @@ ipcMain.handle('', async (_event, msg) => {
   switch(channel){
     case 'fs':
       if(action === 'readFile'){
-        fileAPI.readFile();
+        return fileAPI.readFile();
       }
       if(action === 'writeFile'){
-        fileAPI.writeFile();
+        return fileAPI.writeFile();
       }
       if(action === 'deleteFile'){
-        fileAPI.deleteFile();
+        return fileAPI.deleteFile();
       }
       break;
     case 'web':
@@ -118,26 +153,46 @@ ipcMain.handle('', async (_event, msg) => {
         // Placeholder for POST
       }
       if(action === 'ping'){
-        return new Promise((resolve, reject) => {
-          wireless.verifyHost(payload.host, (valid) => resolve(valid));
-        });
+
       }
       break;
     case 'ws':
+      if(action === 'verify'){
+        return await wireless.verifyHost(payload);
+      }
       if(action === 'connect'){
-        wireless.ws_fin = wireless.initialiseWebSocket();
+        await wireless.initialiseWebSocket(payload, (packet) => {
+          if(!mainWindow) return;
+          if(packet.type === "status"){
+            if(packet.event === "open"){
+              wsAlive = true;
+              syncWebApp();
+            }
+            if(packet.event === "close" || packet.event === "error"){
+              wsAlive = false;
+              syncWebApp();
+            }
+          }
+          mainWindow.webContents.send('ws:event', packet);
+        });
+        return true;
       }
       if(action === 'disconnect'){
-        wireless.ws_fin.close();
+        wsAlive = false;
+        syncWebApp();
+        return wireless.ws_fin.close();
       }
       if(action === 'sendMessage'){
-        wireless.sendDataWS();
+        return wireless.sendDataWS();
       }
       if(action === 'receiveMessage'){
 
       }
       if(action === 'scan'){
-        
+        return await wireless.scanLanForHosts(payload || {});
+      }
+      if(action === 'getHostUrl'){
+        return wireless.getHostUrl();
       }
     break;
     default:
@@ -146,6 +201,7 @@ ipcMain.handle('', async (_event, msg) => {
 });
 
 app.whenReady().then(() => {
+  
   createWindow();
   try{
     if(!fs.existsSync(user_config_dir)) fs.mkdirSync(user_config_dir, { recursive: true });
@@ -168,13 +224,13 @@ app.whenReady().then(() => {
 
 
 
-
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
 app.on('before-quit', () => {
   stopTimer(); // Clean up timer on app exit
+  ensureWebAppStop();
 });
 
 // Prevent multiple instances of the app

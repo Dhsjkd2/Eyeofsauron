@@ -8,12 +8,16 @@
   <link rel="stylesheet" href="../style/tailwind.css" />
   <link rel="icon" href="../assets/SauronLink.ico" />
 
-  <script src="../assets/vendor/draggabilly.pkgd.min.js"></script>
-  <script src="../assets/vendor/packery.pkgd.min.js"></script>
+  <script src="../assets/vendor/draggabilly.pkgd.min.js" defer></script>
+  <script src="../assets/vendor/packery.pkgd.min.js" defer></script>
+  <script src="widgets/camera.js"></script>
+  <script src="widgets/compass.js"></script>
+  <script src="widgets/linesensor.js"></script>
+  <script src="widgets/terminal.js"></script>
+  <script src="webapp-api.js"></script>
 
-  <script type="module" src="index.js"></script>
-  <script src="widgets/camera.js" defer></script>
-  <script src="widgets/compass.js" defer></script>
+  <script src="index.js"></script>
+  
   
 
 </head>
@@ -52,8 +56,8 @@
           <header class="widget-title">Compass</header>
           <div class="widget-preview" id="preview-compass">
              <div class="compass-preview">
-              <img id="compass-body" src=""alt="">
-              <img id="compass-needle" src="" alt="">
+              <img id="compass-body-preview" src=""alt="">
+              <img id="compass-needle-preview" src="" alt="">
              </div>
           </div>
         </article>
@@ -129,7 +133,7 @@
                  aria-label="Terminal">
           <header class="widget-title">Terminal</header>
           <div class="widget-preview" id="preview-terminal">
-             <pre class="terminal-output" id="terminal-preview"></pre>
+             <pre class="terminal-output" id="terminal-full"></pre>
           </div>
         </article>
       </div>
@@ -152,7 +156,7 @@
         <h1>Camera</h1>
         <div id="camera-full">
           <!-- full camera view -->
-           <img id="camera-full" alt="Camera Stream" style="display:none;">
+           <img id="camera-full-img" alt="Camera Stream" style="display:none;">
         </div>
       </section>
     </template>
@@ -163,8 +167,8 @@
         <div id="compass-full">
           <!-- full compass + heading text -->
           <div class="compass-full">
-            <img id="compass-body" src="" alt="">
-            <img id="compass-needle" src="" alt="">
+            <img id="compass-body-full" src="" alt="">
+            <img id="compass-needle-full" src="" alt="">
             <div id="compass-heading">
               Heading: <span id="compass-heading-value">0</span>°
             </div>
@@ -176,7 +180,7 @@
     <template id="tpl-linesensor">
       <section class="page page-linesensor">
         <h1>Line Sensor</h1>
-        <div id="linesensor-full">
+        <div id="linesensor-full-wrap">
           <!-- full line sensor view -->
           <canvas id="linesensor-full" width="360" height="360"></canvas>
           <div id="linesensor-data">

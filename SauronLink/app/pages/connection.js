@@ -14,9 +14,24 @@ setVersionLabel();
 
 async function connect(){
   await window.appAPI.createNotif({title: "Connection Attempt", body: `Trying to connect to ${hosturl}`});
-  window.location.replace("index.html"); // placeholder
-  window.currentStreamHost = "192.168.1.42";
+  //window.location.replace("index.html"); // placeholder
+  //window.currentStreamHost = "192.168.1.42";
+  if(document.getElementById("http-address").value == undefined || document.getElementById("http-address").value == ""){
+    return; // Skip if the input is empty
+  }
+  let url = document.getElementById("http-address").value.trim();
+  let res = window.appAPI.verifyHost(url);
+  if(res === false){
+    console.error("Invalid or unreachable host");
+    return;
+  }else{
+    console.log("Host is valid and reachable");
+    window.appAPI.initWebsocket(url);
+    window.location.replace("index.html");
+  }
+  
 }
+
 
 const host_options = ["a", "b", "c"]; // placeholder
 
@@ -36,5 +51,15 @@ function updateHostSuggestions(found_hosts){
   dataList.appendChild(frag);
 }
 
+async function hostSuggestionCallback(){
+  let host_suggestions = [];
+  host_suggestions = await window.appAPI.scanLanForHosts({timeout: 500});
+  updateHostSuggestions(host_suggestions);
+  console.log("Updated host suggestions:", host_suggestions);
+}
+
 // Test
-updateHostSuggestions(host_options);
+//updateHostSuggestions(host_options);
+
+// Actual code
+setInterval(hostSuggestionCallback, 1000); // Update every second
