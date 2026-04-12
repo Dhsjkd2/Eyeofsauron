@@ -26,14 +26,20 @@ async function connect(){
     return;
   }else{
     console.log("Host is valid and reachable");
-    window.appAPI.initWebsocket(url);
-    window.location.replace("index.html");
+    try{
+      const ok = await window.appAPI.initWebsocket(url);
+      if(!ok){
+        return;
+      }
+      window.location.replace("index.html");
+    }catch(e){
+      console.error("Error during connection:", e);
+    }
   }
-  
 }
 
 
-const host_options = ["a", "b", "c"]; // placeholder
+const host_options = [];
 
 const dataList = document.getElementById("host-suggestions");
 
@@ -54,12 +60,24 @@ function updateHostSuggestions(found_hosts){
 async function hostSuggestionCallback(){
   let host_suggestions = [];
   host_suggestions = await window.appAPI.scanLanForHosts({timeout: 500});
-  updateHostSuggestions(host_suggestions);
-  console.log("Updated host suggestions:", host_suggestions);
+  for(const h of host_suggestions){
+    host_options.push(h);
+  }
+  updateHostSuggestions(host_options);
+  console.log("Updated host suggestions:", host_options);
+}
+
+function initHostSuggestions(){
+  // Read user data JSON file and all the past hosts to the list
+  const prev_hosts = window.appAPI.readUserData()?.past_hosts ?? [];
+  console.log("Previous hosts from user data:", prev_hosts);
+  host_options.push(...prev_hosts);
+  updateHostSuggestions(host_options);
 }
 
 // Test
 //updateHostSuggestions(host_options);
 
 // Actual code
-setInterval(hostSuggestionCallback, 1000); // Update every second
+initHostSuggestions();
+setInterval(hostSuggestionCallback, 2000); // Update every second

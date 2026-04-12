@@ -38,5 +38,6 @@ const appAPIS = {
   initWebsocket: (url) => ipcRenderer.invoke('', {channel: 'ws', action: 'connect', payload: url}), // Initialize WebSocket connection
   onWSData: (cb) => ipcRenderer.on('ws:event', (event, packet) => cb(packet)), // Listen for WebSocket events
   getHostUrl: () => ipcRenderer.invoke('', {channel: 'ws', action: 'getHostUrl'}), // Get the URL of the connected WebSocket host
+  readUserData: () => ipcRenderer.invoke('', {channel: 'fs', action: 'readUserData'}), // Read user data JSON file
 }
 contextBridge.exposeInMainWorld('appAPI', appAPIS);

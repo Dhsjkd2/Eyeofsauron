@@ -43,6 +43,8 @@ message UndercarriageInfo {
     float yaw = 3;
     bool target_yellow = 4;
     bool target_blue = 5;
+    bool ball_front = 6;
+    bool ball_back = 7;
 }
 
 message UndercarriageBtns {

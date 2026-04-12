@@ -42,6 +42,8 @@ class DataStruct:
   goal_yellow: GoalData = field(default_factory=GoalData)
   goal_blue: GoalData = field(default_factory=GoalData)
   pos: RobotPos = field(default_factory=RobotPos)
+  ball_Front: bool = False
+  ball_Back: bool = False
   # ---- command output ----
   output: cam_data.UndercarriageCMD = None
 

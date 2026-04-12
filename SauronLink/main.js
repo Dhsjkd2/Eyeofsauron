@@ -135,14 +135,17 @@ ipcMain.handle('', async (_event, msg) => {
   }
   switch(channel){
     case 'fs':
-      if(action === 'readFile'){
-        return fileAPI.readFile();
+      if(action === 'readUserData'){
+        return fileAPI.readFile(payload, default_conf_fp);
       }
-      if(action === 'writeFile'){
-        return fileAPI.writeFile();
+      if(action === 'updateUserData'){
+        return fileAPI.writeFile(user_conf_fp, payload);
       }
       if(action === 'deleteFile'){
-        return fileAPI.deleteFile();
+        return fileAPI.deleteFile(payload);
+      }
+      if(action === 'cleanupBackups'){
+        return fileAPI.cleanupBackups(payload);
       }
       break;
     case 'web':
@@ -165,10 +168,12 @@ ipcMain.handle('', async (_event, msg) => {
           if(!mainWindow) return;
           if(packet.type === "status"){
             if(packet.event === "open"){
+              console.log("WebSocket connection established, starting web app");
               wsAlive = true;
               syncWebApp();
             }
             if(packet.event === "close" || packet.event === "error"){
+              console.log("WebSocket connection lost, stopping web app");
               wsAlive = false;
               syncWebApp();
             }
