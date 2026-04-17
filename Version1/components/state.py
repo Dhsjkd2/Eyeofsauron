@@ -2,14 +2,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict, replace
 from typing import Any, Dict, Optional, Type
 import proto.camera_data_pb2 as cam_data
+from buttons import Buttons
 """
 Input data format:
 {
     "has_ball": bool
     "ball_exists": bool
     "ball_dir": float
-    "ball_dist": float
-    "line_dir": float
+    "ball_dist": floats
+    "line_dir": floats
     "line_dist": float
     "goal_yellow" : {"dir": float, "found": bool}
     "goal_blue" : {"dir": float, "found": bool}
@@ -42,8 +43,9 @@ class DataStruct:
   goal_yellow: GoalData = field(default_factory=GoalData)
   goal_blue: GoalData = field(default_factory=GoalData)
   pos: RobotPos = field(default_factory=RobotPos)
-  ball_Front: bool = False
-  ball_Back: bool = False
+  ball_front: bool = False
+  ball_back: bool = False
+  button: Buttons = None
   # ---- command output ----
   output: cam_data.UndercarriageCMD = None
 

@@ -230,7 +230,7 @@ class UARTChannel:
                                 self.output_struct.buttons.btn_3 = bool(self.rx_btns.btn_3) if self.output_struct.buttons.btn_3 != True else self.output_struct.buttons.btn_3
                                 # Lightgates
                                 self.output_struct.ball_front = bool(self.rx_data.ball_front)
-                                self.output_struct.ball_Back = bool(self.rx_data.ball_back)
+                                self.output_struct.ball_back = bool(self.rx_data.ball_back)
                     await asyncio.sleep(0.001)
                 except Exception as e:
                     #print(f"Error: {e}")
