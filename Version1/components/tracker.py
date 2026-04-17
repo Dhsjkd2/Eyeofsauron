@@ -251,9 +251,6 @@ class BallTracker:
                 self.sees_ball = False
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
                 
-                
-
-
             if self.frame_times:
                 fps = 1.0 / (sum(self.frame_times) / len(self.frame_times))
                 fps_text = f"FPS: {fps:.1f}"
@@ -302,6 +299,7 @@ class BallTracker:
         - Boolean: True (on success), False (out of range)
         """
         ...
+
     #LOCALIZATION
     prev_time = None
     prev_x = None
