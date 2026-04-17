@@ -135,13 +135,15 @@ class Testing(State):
         if homegoal == 2:
             goalyaw = yellowdir
         
+        #if the ball is in the capture zone
         if ball_dist<200 and -15 < direction <25 and data_struct.ball_exists:
-            yaw = (goalyaw-180) % 360
-            pidtarget = 0 
-            ballcaptured = 1
+            yaw = (goalyaw-180) % 360 #set yaw to goal
+            pidtarget = 0 #set pid target to goal
+            ballcaptured = 1 
+            direction = float(0.0) #move directly forward in direction of goal
         else:
-            yaw= float(0.0)
-            pidtarget = 1
+            yaw= float(0.0) #yaw is directly forward
+            pidtarget = 1 #pid target is to robot
             ballcaptured = -1
         
         #orbiting constant 
@@ -149,33 +151,33 @@ class Testing(State):
             ball_dist = 700
         else:
             ball_dist = abs(ball_dist)
-
-
-        #Direction of movement
-        constant = 1.0 + 1.2 * math.exp(-ball_dist / 800.0) 
+        constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0) 
         movedir = (direction*constant)
 
+        #direction of movement
         if movedir <= -180:
             movedir = 360-abs(movedir) 
 
         elif movedir > 180:
             movedir = -abs(360-movedir)
 
+        if data_struct.ball_exists: x=1 
+        else: x=0
         
-        print("direction:", round(direction, 2),"ball_dist:", round(ball_dist, 2),"Movedir: ", round(movedir, 2),"yaw: ", round(yaw,2), "ball captured: ", ballcaptured)
+        print("ball exists", x, "direction:", round(direction, 2),"ball_dist:", round(ball_dist, 2),"Movedir: ", round(movedir, 2),"yaw: ", round(yaw,2), "ball captured: ", ballcaptured)
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = movedir if data_struct.ball_exists else float(0.0)
-            data_struct.output.move_pwr = float(0.7) #if data_struct.ball_exists else 0.0
+            data_struct.output.move_dir = movedir if data_struct.ball_exists else float(-1.0) #if you can't see the ball just move forward?
+            data_struct.output.move_pwr = float(0.9) #if data_struct.ball_exists else 0.0
             data_struct.output.x_comp = xcomp 
             data_struct.output.y_comp = ycomp
             data_struct.output.PID_target = pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(yaw) # set your targets yaw
-            data_struct.output.dribbler_speed = float(0.8) # set the dribbler speed from 0 to 1
+            data_struct.output.desired_yaw = float(0.0) # set your targets yaw
+            data_struct.output.dribbler_speed = float(0.0) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
