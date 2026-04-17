@@ -46,6 +46,8 @@ class DataStruct:
   ball_front: bool = False
   ball_back: bool = False
   button: Buttons = None
+  target_yellow: bool = False
+  target_blue: bool = False
   # ---- command output ----
   output: cam_data.UndercarriageCMD = None
 
