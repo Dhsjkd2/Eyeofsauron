@@ -63,7 +63,7 @@ except Exception as e:
 try:
     from components.statedefs import *
     from components.statemachine import *
-    robot_controllers['state_machine'] = StateMachine(initial = Testing, robot=robot_components)
+    robot_controllers['state_machine'] = StateMachine(initial = Aggressive_Attack, robot=robot_components)
 except Exception as e:
     print(f"Failed to initialise FSM. Error: {e}")
 

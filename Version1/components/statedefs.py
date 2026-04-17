@@ -14,7 +14,7 @@ data:
  - What states pass to each other
 """
 
-__all__ = ["NeutralState", "ChaseState", "OrbitState", "StrikingState", "TracingState", "PushingState", "Testing", "DoNothing"]
+__all__ = ["NeutralState", "ChaseState", "OrbitState", "StrikingState", "TracingState", "PushingState", "Aggressive_Attack", "Passive_Attack", "DoNothing"]
 
 # States general
 
@@ -76,7 +76,7 @@ class PushingState(State):
 
 # States testing
 
-class Testing(State):
+class Aggressive_Attack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
         self.movedir = -1.0
         self.xcomp = 0.0
@@ -94,6 +94,7 @@ class Testing(State):
         self.xcomp = 0
         self.ycomp = 0
         return None
+    
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
     def update(self, ctx, **data) -> Optional[Transition]:
         def floating(v):
@@ -124,7 +125,7 @@ class Testing(State):
             self.yellowgoal = data_struct.yellow_goal.found
             self.bluegoal = data_struct.blue_goal.found
 
-        #Setting Goal-yaw
+        #Setting Yaw based on goal
         def goal_yaw(target_yellow, target_blue, yellowdir, bluedir):
             if target_yellow:
                 goal_yaw = yellowdir
@@ -132,27 +133,32 @@ class Testing(State):
                 goal_yaw = bluedir
             return goal_yaw
         
-        #orbiting constant 
+        #Direciton of movement 
         def movedir(ball_dir, ball_dist):
+            #direction of ball
             ball_dir = (ball_dir-90) % 360  
             if ball_dir > 180:
-                direction = (360-ball_dir)
+                ball_dir = (360-ball_dir)
             else: 
-                direction = -(ball_dir)
+                ball_dir = -(ball_dir)
 
+            #Distance to Ball:
             if abs(ball_dist)>700:
                 ball_dist = 700
             else:
                 ball_dist = abs(ball_dist)
             
+            #If ball is in front of robot
             constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0)
-            movedir = direction * constant
+            #if ball is behind the robot:
+            constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0) #Something
+
+            movedir = ball_dir * constant
 
             if movedir <= -180:
                 movedir = 360-abs(movedir) 
             elif movedir > 180:
-                movedir = -abs(360-movedir)
-                
+                movedir = -abs(360-movedir)       
             return movedir
         
         def dribbler_speed(ball_dist):
@@ -160,17 +166,23 @@ class Testing(State):
                 return float(0.8)
             else:
                 return float(0.4)
-
+        
+        #---CAPTURED BALL---
         #if the ball is in the capture zone
-        if self.ball_back:
-            self.yaw = (goal_yaw(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir) - 180) % 360 #set yaw to goal
+        if self.ball_back or self.ball_front:
+            self.yaw = goal_yaw(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir) % 360 #set yaw to goal
             self.pidtarget = 0 #set pid target to goal
             self.movedir = float(0.0) #move directly forward in direction of goal
-        elif self.ball_front:
-            self.yaw = (goal_yaw(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir) + 180) % 360 #set yaw to goal
-            self.pidtarget = 0 #set pid target to goal
-            self.movedir = float(0.0) #move directly forward in direction of goal
-        #If not in capture zone
+            
+            #---STRIKING STATE---
+            #If the distance to the goal is small:
+                #If the ball is in front dribbler
+                    #If goal is not covered up, apply signal to solenoid to kick the ball.
+                    #If goal is covered up, apply signal to dribbler to do curve shot (spin 180 degrees)
+                #If the ball is in back dribbler:
+                    #then just do curve shot. 
+
+        #---NOT CAPTURED BALL---
         else:
             self.yaw= float(0.0) #yaw is directly forward
             self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
@@ -192,31 +204,17 @@ class Testing(State):
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
 
+class Passive_Attack(State):
+    def enter(self, ctx, **data) -> None: return None
+    def exit(self, ctx) -> None: return None
+    def update(self, ctx, **data) -> Optional[Transition]: ...
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
+    def guard(self, ctx, target: type[State], **data) -> bool: return True
+
 class DoNothing(State):
     """As the name suggests, this state does literally nothing"""
     def enter(self, ctx, **data) -> None: ...
     def exit(self, ctx) -> None: ...
     def update(self, ctx, **data) -> Optional[Transition]: ...
-    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
-    def guard(self, ctx, target: type[State], **data) -> bool: return True
-
-class EE(State):
-    """As the name suggests, this state is for Daniel's EE testing purposes only"""
-    """If this is used during competition, expect dire consequences"""
-    def enter(self, ctx, **data) -> None: ...
-    def exit(self, ctx) -> None: ...
-    def update(self, ctx, **data) -> Optional[Transition]: 
-        if not ctx:
-            raise Warning("Global data struct not passed in")
-        if 'output_struct' not in ctx:
-            raise AttributeError("Cannot find global data struct")
-        if 'data_lock' not in ctx:
-            raise AttributeError("Cannot find global data lock")
-        # else grab the data from it
-        data_lock = ctx['data_lock']
-        data_struct = ctx['output_struct']
-
-        
-        
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
     def guard(self, ctx, target: type[State], **data) -> bool: return True
