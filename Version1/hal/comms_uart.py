@@ -223,14 +223,17 @@ class UARTChannel:
                                 self.output_struct.line_dir = float(self.rx_data.line_dir)
                                 self.output_struct.line_dist = float(self.rx_data.line_dist)
                                 self.output_struct.yaw = float(self.rx_data.yaw)
-                                # Copy over the buttons states, make sure to check if they are already true so you don't overwrite them
-                                # Event handler should write them to false once done
-                                self.output_struct.buttons.btn_1 = bool(self.rx_btns.btn_1) if self.output_struct.buttons.btn_1 != True else self.output_struct.buttons.btn_1
-                                self.output_struct.buttons.btn_2 = bool(self.rx_btns.btn_2) if self.output_struct.buttons.btn_2 != True else self.output_struct.buttons.btn_2
-                                self.output_struct.buttons.btn_3 = bool(self.rx_btns.btn_3) if self.output_struct.buttons.btn_3 != True else self.output_struct.buttons.btn_3
+                                # Copy over the goal targets
+                                self.output_struct.target_yellow = bool(self.rx_data.target_yellow)
+                                self.output_struct.target_blue = bool(self.rx_data.target_blue)
                                 # Lightgates
                                 self.output_struct.ball_front = bool(self.rx_data.ball_front)
                                 self.output_struct.ball_back = bool(self.rx_data.ball_back)
+                        if self.rx_btns is not None:
+                            with self.data_lock:
+                                self.output_struct.buttons.btn_1 = bool(self.rx_btns.btn_1) if self.output_struct.buttons.btn_1 != True else self.output_struct.buttons.btn_1
+                                self.output_struct.buttons.btn_2 = bool(self.rx_btns.btn_2) if self.output_struct.buttons.btn_2 != True else self.output_struct.buttons.btn_2
+                                self.output_struct.buttons.btn_3 = bool(self.rx_btns.btn_3) if self.output_struct.buttons.btn_3 != True else self.output_struct.buttons.btn_3
                     await asyncio.sleep(0.001)
                 except Exception as e:
                     #print(f"Error: {e}")
