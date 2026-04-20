@@ -83,6 +83,7 @@ class Aggressive_Attack(State):
         self.ycomp = 0.0
         self.direction = 0.0
         self.ball_dir = 0.0
+        self.ball_dist = 0.0
         self.target_yellow = False
         self.target_blue = False
         self.bluedir = 0.0
@@ -93,6 +94,9 @@ class Aggressive_Attack(State):
         self.ball_back = False
         self.xcomp = 0
         self.ycomp = 0
+        self.bluegoal = False
+        self.yellowgoal = False
+        self.pidtarget = 0
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -114,27 +118,35 @@ class Aggressive_Attack(State):
         data_struct = ctx['output_struct']
 
         with data_lock:
-            self.ball_dist = data_struct.ball_dist
-            self.ball_dir = data_struct.ball_dir
+            self.ball_dist = floating(data_struct.ball_dist)
+            self.ball_dir = floating(data_struct.ball_dir)
             self.yellowdir = floating(data_struct.goal_yellow)
             self.bluedir = floating(data_struct.goal_blue)
-            self.ball_front = data_struct.ball_front
-            self.ball_back = data_struct.ball_back
-            self.target_yellow = data_struct.target_yellow
-            self.target_blue = data_struct.target_blue
-            self.yellowgoal = data_struct.yellow_goal.found
-            self.bluegoal = data_struct.blue_goal.found
+            self.ball_front = data_struct.ball_front #boolean
+            self.ball_back = data_struct.ball_back #boolean
+            self.target_yellow = data_struct.target_yellow #boolean
+            self.target_blue = data_struct.target_blue #boolean
+            self.yellowgoal = data_struct.yellow_goal.found #boolean
+            self.bluegoal = data_struct.blue_goal.found #boolean
 
-        #Setting Yaw based on goal
-        def goal_yaw(target_yellow, target_blue, yellowdir, bluedir):
-            if target_yellow:
+        #Setting Yaw based on goal defined.
+        def goal_yaw(target_yellow, target_blue, yellowdir, bluedir, yellowgoal, bluegoal):
+            if target_yellow and yellowgoal:
                 goal_yaw = yellowdir
-            elif target_blue:
+            elif target_blue and bluegoal:
                 goal_yaw = bluedir
+            else:
+                goal_yaw = 0.0
             return goal_yaw
         
         #Direciton of movement 
-        def movedir(ball_dir, ball_dist):
+        def movedir(ball_dir, ball_dist): 
+            #Distance to Ball:
+            if abs(ball_dist)>700:
+                ball_dist = 700
+            else:
+                ball_dist = abs(ball_dist)
+
             #direction of ball
             ball_dir = (ball_dir-90) % 360  
             if ball_dir > 180:
@@ -142,23 +154,21 @@ class Aggressive_Attack(State):
             else: 
                 ball_dir = -(ball_dir)
 
-            #Distance to Ball:
-            if abs(ball_dist)>700:
-                ball_dist = 700
-            else:
-                ball_dist = abs(ball_dist)
-            
-            #If ball is in front of robot
-            constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0)
-            #if ball is behind the robot:
-            constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0) #Something
 
+            constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0)
             movedir = ball_dir * constant
 
+            #Safety Check
             if movedir <= -180:
                 movedir = 360-abs(movedir) 
             elif movedir > 180:
-                movedir = -abs(360-movedir)       
+                movedir = -abs(360-movedir)  
+
+            #If the ball is behind the robot- add 180 to the move direction
+            if abs(ball_dir) > 90:
+                movedir = -(180-movedir)
+            else:
+                movedir = movedir
             return movedir
         
         def dribbler_speed(ball_dist):
@@ -170,7 +180,7 @@ class Aggressive_Attack(State):
         #---CAPTURED BALL---
         #if the ball is in the capture zone
         if self.ball_back or self.ball_front:
-            self.yaw = goal_yaw(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir) % 360 #set yaw to goal
+            self.yaw = goal_yaw(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal, self.bluegoal) % 360 #set yaw to goal
             self.pidtarget = 0 #set pid target to goal
             self.movedir = float(0.0) #move directly forward in direction of goal
             
@@ -188,6 +198,9 @@ class Aggressive_Attack(State):
             self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
             self.pidtarget = 1 #pid target is to robot
         
+        print(f"Movedir: {self.movedir}")
+        print(f"aiming towards yellow" if self.target_yellow else "aiming towards blue" if self.target_blue else "not aiming towards any goal")
+
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
