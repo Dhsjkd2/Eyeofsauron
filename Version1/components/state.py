@@ -2,7 +2,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict, replace
 from typing import Any, Dict, Optional, Type
 import proto.camera_data_pb2 as cam_data
-from buttons import Buttons
+from . import buttons
 """
 Input data format:
 {

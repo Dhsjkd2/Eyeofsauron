@@ -120,15 +120,15 @@ class Aggressive_Attack(State):
         with data_lock:
             self.ball_dist = floating(data_struct.ball_dist)
             self.ball_dir = floating(data_struct.ball_dir)
-            self.yellowdir = floating(data_struct.goal_yellow)
-            self.bluedir = floating(data_struct.goal_blue)
-            self.ball_front = data_struct.ball_front #boolean
-            self.ball_back = data_struct.ball_back #boolean
-            self.target_yellow = data_struct.target_yellow #boolean
-            self.target_blue = data_struct.target_blue #boolean
-            self.yellowgoal = data_struct.yellow_goal.found #boolean
-            self.bluegoal = data_struct.blue_goal.found #boolean
-
+            self.yellowdir = floating(data_struct.goal_yellow.dir)
+            self.bluedir = floating(data_struct.goal_blue.dir)
+            self.ball_front = data_struct.ball_front
+            self.ball_back = data_struct.ball_back
+            self.target_yellow = data_struct.target_yellow
+            self.target_blue = data_struct.target_blue
+            self.yellowgoal = data_struct.goal_yellow.found
+            self.bluegoal = data_struct.goal_blue.found
+    
         #Setting Yaw based on goal defined.
         def goal_yaw(target_yellow, target_blue, yellowdir, bluedir, yellowgoal, bluegoal):
             if target_yellow and yellowgoal:
@@ -199,7 +199,7 @@ class Aggressive_Attack(State):
             self.pidtarget = 1 #pid target is to robot
         
         print(f"Movedir: {self.movedir}")
-        print(f"aiming towards yellow" if self.target_yellow else "aiming towards blue" if self.target_blue else "not aiming towards any goal")
+        #print(f"aiming towards yellow" if self.target_yellow else "aiming towards blue" if self.target_blue else "not aiming towards any goal")
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()

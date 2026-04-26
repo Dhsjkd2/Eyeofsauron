@@ -74,8 +74,12 @@ class BallTracker:
             # added a 90 degree offset for the motor maths, because 0 degrees is to the +x direction
             self.data_struct.ball_dir = float(self.balldir + 90 if (self.balldir is not None) else -1)
             self.data_struct.ball_dist = float(self.truedist if (self.truedist is not None) else -1)
-            self.data_struct.goal_yellow = float(self.yellowdir if (self.yellowdir is not None) else -1)
-            self.data_struct.goal_blue = float(self.bluedir if (self.bluedir is not None) else -1)
+            
+            self.data_struct.goal_yellow.dir = float(self.yellowdir if self.yellowdir is not None else -1)
+            self.data_struct.goal_yellow.found = self.yellowdir is not None
+
+            self.data_struct.goal_blue.dir = float(self.bluedir if self.bluedir is not None else -1)
+            self.data_struct.goal_blue.found = self.bluedir is not None
             self.data_struct.ball_exists = self.sees_ball
 
     def process_frame(self, rgb_array, hsv_array):
