@@ -85,7 +85,7 @@ class Aggressive_Attack(State):
         self.ball_dir = 0.0
         self.ball_dist = 0.0
         self.target_yellow = False
-        self.target_blue = False
+        self.target_blue = True
         self.bluedir = 0.0
         self.yellowdir = 0.0
         self.goal_yaw = 0.0
@@ -124,8 +124,8 @@ class Aggressive_Attack(State):
             self.bluedir = floating(data_struct.goal_blue.dir)
             self.ball_front = data_struct.ball_front #Light gate detects ball in the front dribbler
             self.ball_back = data_struct.ball_back #Light gate detects ball in the back dribbler
-            self.target_yellow = data_struct.target_yellow #Button pressed for yellow
-            self.target_blue = data_struct.target_blue #Button pressed for blue
+            self.target_yellow = False # HARDCODED FOR TESTING #self.target_yellow = data_struct.target_yellow #Button pressed for yellow
+            self.target_blue = True # HARDCODED FOR TESTING #self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
             self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
     
@@ -148,13 +148,13 @@ class Aggressive_Attack(State):
             else: 
                 ball_dir = -ball_dir
             #Orbiting costant
-            constant = 1.0 + 1.2 * math.exp(- ball_dist / 800.0)
+            constant = 1.0 + 1.2 * (1 - math.exp(- ball_dist / 800.0))
             movedir = ball_dir * constant
             #Move Direction (Flipped 180 degrees since yaw is weird)
-            return (movedir + 360 + 180) % 360 
+            return movedir 
         
-        def dribbler_speed(ball_dist):
-            if ball_dist < 300:
+        def dribbler_speed(ball_dist, ball_dir, ball_front, ball_back):
+            if ball_front or ball_back or ball_dist < 300 and -90< ball_dir < 90:
                 return float(0.8)
             else:
                 return float(0.4)
@@ -180,31 +180,30 @@ class Aggressive_Attack(State):
             self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
             self.pidtarget = 1 #pid target is to robot
         
-        print(f"Movedir: {self.movedir}", 
-              f"Ball dir: {self.ball_dir}", 
-              f"Ball dist: {self.ball_dist}", 
-              f"yaw: {self.yaw}",
-              f"target yellow: {self.target_yellow}",
-              f"target blue: {self.target_blue}",
-              f"yellow dir: {self.yellowdir}",
-              f"blue dir: {self.bluedir}",
-              f"ball front: {self.ball_front}",
-              f"ball back: {self.ball_back}",)
-        #print("ball_back" if self.ball_back else "ball_front" if self.ball_front else "ball not captured")
+        print(f"[Movedir: {self.movedir}]", 
+              f"[Ball dir: {self.ball_dir}]", 
+              f"[Ball dist: {self.ball_dist}]", 
+              f"[yaw: {self.yaw}]",
+              f"[yellow dir: {self.yellowdir}]",
+              f"[blue dir: {self.bluedir}]",
+              f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
+              f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
+        
+        print()
         #print(f"aiming towards yellow" if self.target_yellow else "aiming towards blue" if self.target_blue else "not aiming towards any goal")
 
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = self.movedir if data_struct.ball_exists else float(180.0)
-            data_struct.output.move_pwr = float(0.5) 
+            data_struct.output.move_dir = (self.movedir + 180) %360
+            data_struct.output.move_pwr = float(0.0) if data_struct.ball_exists or data_struct.ball_front else float(0.0)
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = self.yaw # set your targets yaw
-            data_struct.output.dribbler_speed = dribbler_speed(self.ball_dist) # set the dribbler speed from 0 to 1
+            data_struct.output.dribbler_speed = dribbler_speed(self.ball_dist, self.ball_dir, self.ball_front, self.ball_back) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state

@@ -105,7 +105,7 @@ class UARTChannel:
             self.comm_port.reset_output_buffer()
     
 
-    async def uart_comms_read(self):
+    def uart_comms_read(self):
         if(self.comm_port.is_open == False):
             print("Serial port not open...")
             return # return an error if the port isn't open
@@ -123,7 +123,7 @@ class UARTChannel:
             pb_len = pb_len_raw[0]
 
             data = self.comm_port.read(size=pb_len)
-            checksum = self.comm_port.read(size=1)
+            checksum = self.comm_port.read(size=1)[0]
             calculated_checksum = self.get_crc(0, data)
             if(checksum != calculated_checksum):
                 raise ValueError(f"Checksum mismatch. Calculated: {calculated_checksum}. Got: {checksum}")
@@ -227,8 +227,8 @@ class UARTChannel:
                                 self.output_struct.target_yellow = bool(self.rx_data.target_yellow)
                                 self.output_struct.target_blue = bool(self.rx_data.target_blue)
                                 # Lightgates
-                                self.output_struct.ball_front = bool(self.rx_data.ball_front)
-                                self.output_struct.ball_back = bool(self.rx_data.ball_back)
+                                self.output_struct.ball_front = not bool(self.rx_data.ball_front)
+                                self.output_struct.ball_back = not bool(self.rx_data.ball_back)
                         if self.rx_btns is not None:
                             with self.data_lock:
                                 self.output_struct.buttons.btn_1 = bool(self.rx_btns.btn_1) if self.output_struct.buttons.btn_1 != True else self.output_struct.buttons.btn_1
