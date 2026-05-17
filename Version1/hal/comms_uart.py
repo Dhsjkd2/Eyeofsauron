@@ -204,6 +204,7 @@ class UARTChannel:
             while True:
                 try:
                     # write
+                    data = None
                     try:
                         data = await asyncio.wait_for(self.tx_queue.get(), timeout=0.05)
                     except:

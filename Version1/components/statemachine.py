@@ -163,7 +163,7 @@ class StateMachine:
             while True:
                 self.update()
                 self.channel.notify_tx_helper()
-                await asyncio.sleep(0) # add a yield
+                await asyncio.sleep(0.033)  # ~30 Hz, matches camera frame rate
         except asyncio.CancelledError:
             ...
 
