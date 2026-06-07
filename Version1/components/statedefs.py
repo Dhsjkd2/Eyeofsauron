@@ -154,6 +154,7 @@ class Aggressive_Attack(State):
                 magnitude = 1.2 + (a - ball_dist) / a
                 move_dir = ball_dir * magnitude  
 
+
             return (move_dir) % 360
         
         def dribbler_speed(ball_dist, ball_dir, ball_front, ball_back):
@@ -163,8 +164,8 @@ class Aggressive_Attack(State):
                 return float(0.4)
         
         # #---CAPTURED BALL---
-        # #if the ball is in the capture zone
-        # if self.ball_back or self.ball_front:
+        # #if the ball is in the capture zone- for some reason self.ball_back is when ball is 
+        # if self.ball_back:
         #     self.yaw = goal_yaw(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) % 360 #set yaw to goal
         #     self.pidtarget = 0 #set pid target to goal
         #     self.movedir = float(0.0) #move directly forward in direction of goal
@@ -178,7 +179,7 @@ class Aggressive_Attack(State):
         #             #then just do curve shot. 
 
         # #---NOT CAPTURED BALL---
-        # else:
+        # elif self.ball_front:
         #     self.yaw= float(0.0) #yaw is directly forward
         #     self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
         #     self.pidtarget = 1 #pid target is to robot
@@ -186,7 +187,6 @@ class Aggressive_Attack(State):
         self.yaw= float(0.0) #yaw is directly forward
         self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
         self.pidtarget = 1 #pid target is to robot
-
 
         print(f"[Movedir: {self.movedir}]",
               f"[Ball dir: {self.ball_dir}]",
@@ -210,7 +210,7 @@ class Aggressive_Attack(State):
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = self.yaw # set your targets yaw
-            data_struct.output.dribbler_speed = float(0.0) #dribbler_speed(self.ball_dist, self.ball_dir, self.ball_front, self.ball_back) # set the dribbler speed from 0 to 1
+            data_struct.output.dribbler_speed = dribbler_speed(self.ball_dist, self.ball_dir, self.ball_front, self.ball_back) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
