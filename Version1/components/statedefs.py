@@ -98,6 +98,10 @@ class Aggressive_Attack(State):
         self.bluegoal_found = False
         self.yellowgoal_found = False
         self.pidtarget = 0
+        self.ball_front_entry_time = None
+        self.pause_duration = 1  # seconds to pause before attacking
+        self.pausing = False
+        self.front_state = 'orbit'  # 'orbit' | 'pause' | 'attack'
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -143,7 +147,7 @@ class Aggressive_Attack(State):
         
         def movedir(ball_dir, ball_dist):
             a=550
-            if ball_dir < 40 or ball_dir > 320:
+            if ball_dir < 30 or ball_dir > 330:
                 move_dir = ball_dir
             else:
                 ball_dist = min(abs(ball_dist), a)
@@ -151,10 +155,8 @@ class Aggressive_Attack(State):
                     ball_dir = -(360-ball_dir)
                 else: 
                     ball_dir = ball_dir
-                magnitude = 1.2 + (a - ball_dist) / a
+                magnitude = 1.3 + (a - ball_dist) / a
                 move_dir = ball_dir * magnitude  
-
-
             return (move_dir) % 360
         
         def dribbler_speed(ball_dist, ball_dir, ball_front, ball_back):
@@ -184,16 +186,52 @@ class Aggressive_Attack(State):
         #     self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
         #     self.pidtarget = 1 #pid target is to robot
 
-        self.yaw= float(0.0) #yaw is directly forward
-        self.movedir = movedir(self.ball_dir, self.ball_dist) #orbit the ball
-        self.pidtarget = 1 #pid target is to robot
+        self.yaw = float(0.0)
+        self.pidtarget = 1
+
+        ball_in_front = self.ball_dir >= 0 and (self.ball_dir < 30 or self.ball_dir > 330)
+        # Wider band to exit attack — prevents oscillation around the 30/330 threshold
+        ball_clearly_in_orbit = self.ball_dir < 0 or (45 <= self.ball_dir <= 315)
+
+        if self.front_state == 'orbit':
+            if ball_in_front:
+                self.front_state = 'pause'
+                self.ball_front_entry_time = time.time()
+            self.pausing = False
+            self.movedir = movedir(self.ball_dir, self.ball_dist)
+
+        elif self.front_state == 'pause':
+            if not ball_in_front:
+                # Ball left front zone before pause finished — back to orbit
+                self.front_state = 'orbit'
+                self.pausing = False
+                self.movedir = movedir(self.ball_dir, self.ball_dist)
+            elif (time.time() - self.ball_front_entry_time) >= self.pause_duration:
+                self.front_state = 'attack'
+                self.pausing = False
+                self.movedir = self.ball_dir
+            else:
+                self.pausing = True
+                self.movedir = self.ball_dir
+
+        elif self.front_state == 'attack':
+            if ball_clearly_in_orbit:
+                # Ball is clearly away — reset to orbit
+                self.front_state = 'orbit'
+                self.pausing = False
+                self.movedir = movedir(self.ball_dir, self.ball_dist)
+            else:
+                # Ball still roughly in front (including 30-44° / 316-330° noise band)
+                self.pausing = False
+                self.movedir = self.ball_dir
 
         print(f"[Movedir: {self.movedir}]",
               f"[Ball dir: {self.ball_dir}]",
-              f"[Ball dist: {self.ball_dist}]", 
+              f"[Ball dist: {self.ball_dist}]",
               f"[yaw: {self.yaw}]",
               f"[yellow dir: {self.yellowdir}]",
               f"[blue dir: {self.bluedir}]",
+              f"[{self.front_state.upper()}{'(paused)' if self.pausing else ''}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
               f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
         
@@ -203,14 +241,14 @@ class Aggressive_Attack(State):
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = self.movedir
-            data_struct.output.move_pwr = float(0.0) if data_struct.ball_exists or data_struct.ball_front else float(0.0)
+            data_struct.output.move_pwr = float(0.0) if self.pausing else (float(0.0) if data_struct.ball_exists or data_struct.ball_front else float(0.0))
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = self.yaw # set your targets yaw
-            data_struct.output.dribbler_speed = dribbler_speed(self.ball_dist, self.ball_dir, self.ball_front, self.ball_back) # set the dribbler speed from 0 to 1
+            data_struct.output.dribbler_speed = float(0.8) #dribbler_speed(self.ball_dist, self.ball_dir, self.ball_front, self.ball_back) # set the dribbler speed from 0 to 1
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
