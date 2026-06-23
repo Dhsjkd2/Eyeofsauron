@@ -49,8 +49,6 @@ class BallTracker:
         self.sees_ball = False
         self.yellowdir = 0
         self.bluedir = 0
-        self.ball_dir_last_update = 0.0
-        self.ball_dir_update_interval = 0.1  # seconds between ball_dir updates sent to logic
         self.callback_functions = [self.copy_data]
 
         # FPS
@@ -75,16 +73,13 @@ class BallTracker:
             # use -1 to indicate not found as it is wildly impossible (0 degrees is forwards)
             # added a 90 degree offset for the motor maths, because 0 degrees is to the +x direction
             raw = float(self.balldir) if self.balldir is not None else None
-            now = time.time()
-            if now - self.ball_dir_last_update >= self.ball_dir_update_interval:
-                if raw is None:
-                    self.data_struct.ball_dir = -1.0
-                elif raw > 180:
-                    self.data_struct.ball_dir = 540.0 - raw
-                else:
-                    self.data_struct.ball_dir = 180.0 - raw
-                self.ball_dir_last_update = now
-                
+            if raw is None:
+                self.data_struct.ball_dir = -1.0
+            elif raw > 180:
+                self.data_struct.ball_dir = 540.0 - raw
+            else:
+                self.data_struct.ball_dir = 180.0 - raw
+
             self.data_struct.ball_dist = float(self.truedist if (self.truedist is not None) else -1)
             self.data_struct.goal_yellow.dir = float(self.yellowdir if self.yellowdir is not None else -1)
             self.data_struct.goal_yellow.found = self.yellowdir is not None
