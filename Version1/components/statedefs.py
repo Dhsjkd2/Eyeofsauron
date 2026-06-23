@@ -99,7 +99,7 @@ class Aggressive_Attack(State):
         self.yellowgoal_found = False
         self.pidtarget = 0
         self.ball_front_entry_time = None
-        self.pause_duration = 2  # seconds to pause before attacking; tuned via full-FSM simulation
+        self.pause_duration = 1  # seconds to pause before attacking; tuned via full-FSM simulation
         self.pausing = False
         self.front_state = 'orbit'  # 'orbit' | 'pause' | 'attack'
         return None
