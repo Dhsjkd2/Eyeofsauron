@@ -18,8 +18,8 @@ class MessageType(Enum):
 
 class UARTChannel:
     def __init__(self, baud:int, commport:str, par=None, robot=None):
-        self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05)
-        self.tx_queue = asyncio.Queue(maxsize=10) # added for thread safety
+        self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05, timeout=0.01)
+        self.tx_queue = asyncio.Queue(maxsize=1) # holds only the latest command, not a backlog
         self.rx_data = None
         self.rx_btns = None
         if 'output_struct' not in robot:
@@ -189,6 +189,13 @@ class UARTChannel:
         crc = self.get_crc(0, payload)  # your CRC-8 already returns 0..255
         packet = b"\xAA" + bytes([len(payload)]) + payload + bytes([crc]) + b"\n"
 
+        # Always keep only the most recent command - drop any stale, unsent packet
+        # rather than letting it queue up and get sent ahead of the current one.
+        while not self.tx_queue.empty():
+            try:
+                self.tx_queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
         try:
             self.tx_queue.put_nowait(packet)
         except asyncio.QueueFull:
