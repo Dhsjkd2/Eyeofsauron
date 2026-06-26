@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import math
 from typing import Any
-from .geometry import compute_vector, compute_goal
+from .geometry import compute_vector
 from .utils import get_mask, filter_contours
 from hal.camera import CameraManager
 from hal.comms_uart import UARTChannel, MessageType
@@ -49,6 +49,8 @@ class BallTracker:
         self.sees_ball = False
         self.yellowdir = 0
         self.bluedir = 0
+        self.yellowdist = None
+        self.bluedist = None
         self.callback_functions = [self.copy_data]
 
         # FPS
@@ -90,6 +92,8 @@ class BallTracker:
             else:
                 self.data_struct.goal_yellow.dir = 180.0 - raw
 
+            self.data_struct.goal_yellow.dist = float(self.yellowdist) if (self.yellowdist is not None) else -1.0
+
             self.data_struct.goal_yellow.found = self.yellowdir is not None
 
             #BlueGoal_dir Sending
@@ -101,6 +105,8 @@ class BallTracker:
             else:
                 self.data_struct.goal_blue.dir = 180.0 - raw
             
+            self.data_struct.goal_blue.dist = float(self.bluedist) if (self.bluedist is not None) else -1.0
+
             self.data_struct.goal_blue.found = self.bluedir is not None
 
             self.data_struct.ball_exists = self.sees_ball
@@ -205,7 +211,7 @@ class BallTracker:
                     text = f"({x}, {y})"
                     cv2.putText(rgb_array, text, (x + 15, y), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
                     cv2.putText(rgb_array, "Blue Goal", (x + 15, y + 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-                self.bluedir = compute_goal(self.center, x, y)
+                self.bluedir, self.bluedist, _, _ = compute_vector(self.center, x, y)
                 self.sees_blue_goal = True
 
         if yellowcontours:
@@ -225,8 +231,8 @@ class BallTracker:
                     text = f"({x}, {y})"
                     cv2.putText(rgb_array, text, (x + 15, y), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
                     cv2.putText(rgb_array, "Yellow Goal", (x + 15, y + 25), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-                self.yellowdir = compute_goal(self.center, x, y)
-            
+                self.yellowdir, self.yellowdist, _, _ = compute_vector(self.center, x, y)
+
                 self.sees_yellow_goal = True
 
         if orangecontours:

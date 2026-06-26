@@ -19,7 +19,7 @@ class MessageType(Enum):
 class UARTChannel:
     def __init__(self, baud:int, commport:str, par=None, robot=None):
         self.comm_port = serial.Serial(port=commport, baudrate=baud, bytesize=serial.EIGHTBITS, parity=serial.PARITY_NONE, stopbits=1, write_timeout=0.05, timeout=0.01)
-        self.tx_queue = asyncio.Queue(maxsize=1) # holds only the latest command, not a backlog
+        self.tx_queue = asyncio.Queue(maxsize=2) # holds only the latest command, not a backlog
         self.rx_data = None
         self.rx_btns = None
         if 'output_struct' not in robot:
