@@ -29,6 +29,8 @@ class AggressiveAttack(State):
         self.target_blue = True
         self.bluedir = 0.0
         self.yellowdir = 0.0
+        self.bluedist = 0.0
+        self.yellowdist = 0.0
         self.goal_yaw = 0.0
         self.yaw = 0.0
         self.ball_front = False
@@ -63,6 +65,8 @@ class AggressiveAttack(State):
             self.ball_dir = floating(data_struct.ball_dir)
             self.yellowdir = floating(data_struct.goal_yellow.dir)
             self.bluedir = floating(data_struct.goal_blue.dir)
+            self.yellowdist = floating(data_struct.goal_yellow.dist)
+            self.bluedist = floating(data_struct.goal_blue.dist)
             self.ball_front = data_struct.ball_front #Light gate does not detect ball
             self.ball_back = data_struct.ball_back #Light gate detects ball in the front dribbler
             self.target_yellow = False # HARDCODED FOR TESTING #self.target_yellow = data_struct.target_yellow #Button pressed for yellow
@@ -80,9 +84,19 @@ class AggressiveAttack(State):
                 goaldir = 0.0
             return goaldir
         
+        #Goal Movement Distance
+        def goaldist(target_yellow, target_blue, yellowdist, bluedist, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldist = yellowdist
+            elif target_blue and bluegoal_found:
+                goaldist = bluedist
+            else:
+                goaldist = 0.0
+            return goaldist
+        
         #Constants for Orbit
         dist_const=400
-        mag_const=1.6
+        mag_const=1.4
 
         #Ball Movement Direction
         def ball_movedir(ball_dir, ball_dist):
@@ -121,6 +135,7 @@ class AggressiveAttack(State):
               f"[yaw: {self.yaw}]",
               f"[yellow dir: {self.yellowdir}]",
               f"[blue dir: {self.bluedir}]",
+              f"[blue dist: {self.bluedist}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
               f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
         
@@ -135,7 +150,8 @@ class AggressiveAttack(State):
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = float(0.0) 
-            data_struct.output.dribbler_speed = float(0.8)
+            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
+                                                  else float(0.8))
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
