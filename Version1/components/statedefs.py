@@ -26,7 +26,7 @@ class AggressiveAttack(State):
         self.ball_dir = 0.0
         self.ball_dist = 0.0
         self.target_yellow = False
-        self.target_blue = True
+        self.target_blue = False
         self.bluedir = 0.0
         self.yellowdir = 0.0
         self.bluedist = 0.0
@@ -69,8 +69,8 @@ class AggressiveAttack(State):
             self.bluedist = floating(data_struct.goal_blue.dist)
             self.ball_front = data_struct.ball_front #Light gate does not detect ball
             self.ball_back = data_struct.ball_back #Light gate detects ball in the front dribbler
-            self.target_yellow = False # HARDCODED FOR TESTING #self.target_yellow = data_struct.target_yellow #Button pressed for yellow
-            self.target_blue = True # HARDCODED FOR TESTING #self.target_blue = data_struct.target_blue #Button pressed for blue
+            self.target_yellow = data_struct.target_yellow #Button pressed for yellow
+            self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
             self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
 
@@ -81,7 +81,7 @@ class AggressiveAttack(State):
             elif target_blue and bluegoal_found:
                 goaldir = bluedir
             else:
-                goaldir = 0.0
+                goaldir = float(0.0)
             return goaldir
         
         #Goal Movement Distance
@@ -91,12 +91,12 @@ class AggressiveAttack(State):
             elif target_blue and bluegoal_found:
                 goaldist = bluedist
             else:
-                goaldist = 0.0
+                goaldist = float(0.0)
             return goaldist
         
         #Constants for Orbit
         dist_const=400
-        mag_const=1.4
+        mag_const=1.6
 
         #Ball Movement Direction
         def ball_movedir(ball_dir, ball_dist):
@@ -130,12 +130,12 @@ class AggressiveAttack(State):
             self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
 
         print(f"[Movedir: {self.movedir}]",
+              f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
               f"[Ball dir: {self.ball_dir}]",
               f"[Ball dist: {self.ball_dist}]",
               f"[yaw: {self.yaw}]",
-              f"[yellow dir: {self.yellowdir}]",
-              f"[blue dir: {self.bluedir}]",
-              f"[blue dist: {self.bluedist}]",
+              f"[goal dir: {goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
+              f"[goal dist: {goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
               f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
         
@@ -143,7 +143,7 @@ class AggressiveAttack(State):
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = self.movedir
-            data_struct.output.move_pwr = float(0.6) if data_struct.ball_exists or data_struct.ball_front else float(0.0)
+            data_struct.output.move_pwr = float(0.6) if data_struct.ball_back or data_struct.ball_exists else float(0.0)
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget

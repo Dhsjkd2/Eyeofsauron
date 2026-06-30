@@ -194,6 +194,10 @@ class BallTracker:
         self.sees_ball = False
         self.sees_blue_goal = False
         self.sees_yellow_goal = False
+        self.bluedir = None
+        self.bluedist = None
+        self.yellowdir = None
+        self.yellowdist = None
         if bluecontours:
             largest_contour = max(bluecontours, key=cv2.contourArea)
             
