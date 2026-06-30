@@ -228,6 +228,15 @@ class Passive_Attack(State):
                 goaldir = 0.0
             return goaldir
 
+        def attackgoaldist(target_yellow, target_blue, yellowdist, bluedist, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldist = yellowdist
+            elif target_blue and bluegoal_found:
+                goaldist = bluedist
+            else:
+                goaldist = 0.0
+            return goaldist
+
         def defencegoaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
             if target_yellow and yellowgoal_found:
                 goaldir = bluedir
@@ -301,14 +310,15 @@ class Passive_Attack(State):
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = self.movedir
-            data_struct.output.move_pwr = float(0.0) if data_struct.ball_exists or data_struct.ball_front else float(0.0)
+            data_struct.output.move_pwr = float(0.6) if data_struct.ball_exists or data_struct.ball_front else float(0.0)
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = float(0.0) 
-            data_struct.output.dribbler_speed = float(0.0)
+            data_struct.output.dribbler_speed = (float(0.0) if 0 < attackgoaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
+                                                  else float(0.8))
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
