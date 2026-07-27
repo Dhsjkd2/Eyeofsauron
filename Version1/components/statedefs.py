@@ -14,7 +14,7 @@ data:
  - What states pass to each other
 """
 
-__all__ = ["AggressiveAttack", "Passive_Attack"]
+__all__ = ["AggressiveAttack", "PassiveAttack","ballHiding_Attack"]
 
 class AggressiveAttack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
@@ -112,8 +112,16 @@ class AggressiveAttack(State):
         #---CAPTURED BALL---
         #if the ball is in the capture zone- for some reason self.ball_back is when ball is captured
         if self.ball_back:
-            self.pidtarget = 0 #set pid target to goal
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+
+            if 600 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
+                self.pidtarget = 0 #set pid target to goal
+                self.yaw = float(180.0)
+                self.move_pwr = float(0.6)
+            else:
+                self.pidtarget = 0 #set pid target to goal
+                self.yaw = float(0.0)
+                self.move_pwr = float(0.6)
 
             #---STRIKING STATE---
             #TODO: no solenoid/kick signal in UndercarriageCMD proto yet, and goal distance isn't tracked
@@ -149,14 +157,14 @@ class AggressiveAttack(State):
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(0.0) 
-            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
+            data_struct.output.desired_yaw = self.yaw
+            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 400
                                                   else float(0.8))
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
 
-class Passive_Attack(State):
+class PassiveAttack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
         self.ball_movedir = -1.0
         self.movedir_smooth = -1.0
@@ -166,11 +174,11 @@ class Passive_Attack(State):
         self.ball_dir = 0.0
         self.ball_dist = 0.0
         self.target_yellow = False
-        self.target_blue = True
+        self.target_blue = False
         self.bluedir = 0.0
         self.yellowdir = 0.0
-        self.yellowdist = 0.0
         self.bluedist = 0.0
+        self.yellowdist = 0.0
         self.goal_yaw = 0.0
         self.yaw = 0.0
         self.ball_front = False
@@ -180,10 +188,6 @@ class Passive_Attack(State):
         self.bluegoal_found = False
         self.yellowgoal_found = False
         self.pidtarget = 0
-        self.ball_front_entry_time = None
-        self.pause_duration = 1  # seconds to pause before attacking; tuned via full-FSM simulation
-        self.pausing = False
-        self.front_state = 'orbit'  # 'orbit' | 'pause' | 'attack'
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -213,8 +217,8 @@ class Passive_Attack(State):
             self.bluedist = floating(data_struct.goal_blue.dist)
             self.ball_front = data_struct.ball_front #Light gate does not detect ball
             self.ball_back = data_struct.ball_back #Light gate detects ball in the front dribbler
-            self.target_yellow = False # HARDCODED FOR TESTING #self.target_yellow = data_struct.target_yellow #Button pressed for yellow
-            self.target_blue = True # HARDCODED FOR TESTING #self.target_blue = data_struct.target_blue #Button pressed for blue
+            self.target_yellow = data_struct.target_yellow #Button pressed for yellow
+            self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
             self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
 
@@ -227,6 +231,15 @@ class Passive_Attack(State):
             else:
                 goaldir = 0.0
             return goaldir
+        
+        def attackgoaldist(target_yellow, target_blue, yellowdist, bluedist, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldist = yellowdist
+            elif target_blue and bluegoal_found:
+                goaldist = bluedist
+            else:
+                goaldist = float(0.0)
+            return goaldist
 
         def defencegoaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
             if target_yellow and yellowgoal_found:
@@ -247,15 +260,17 @@ class Passive_Attack(State):
             return goaldist
         
         def passivemovedir(ball_dir, ball_dist, defencegoaldist, defencegoaldir):
-            a= ball_dist
-            b= defencegoaldist
-            def angle_between(ball_dir, defencegoaldir):
-                diff = abs(ball_dir - defencegoaldir) % 360
+            a = ball_dist
+            b = defencegoaldist
+            def angle_between(d1, d2):
+                diff = abs(d1 - d2) % 360
                 return min(diff, 360 - diff)
-            c= math.sqrt(a**2 + b**2 - 2*a*b*math.cos(math.radians(angle_between(ball_dir, defencegoaldir))))
-            
-            passivemovedir = math.arcsin((c-a**2+b**2)/2*c*b)
-            return passivemovedir + ball_dir if ball_dir < 180 else ball_dir - passivemovedir
+            c = math.sqrt(a**2 + b**2 - 2*a*b*math.cos(math.radians(angle_between(ball_dir, defencegoaldir))))
+            if b == 0 or c == 0:
+                return ball_dir
+            cos_val = max(-1.0, min(1.0, (b**2 + c**2 - a**2) / (2 * b * c)))
+            angle_offset = math.degrees(math.acos(cos_val))
+            return (ball_dir + angle_offset) % 360 if ball_dir < 180 else (ball_dir - angle_offset) % 360
         
         #Ball Movement Direction
         def ball_movedir(ball_dir, ball_dist):
@@ -273,7 +288,7 @@ class Passive_Attack(State):
         #If the ball is in a certain radius of the goal:
         if defencegoaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1600:
             #If Ball is close become an aggressive attacker. 
-            if self.ball_dist < 100:
+            if self.ball_dist < 250:
                 if self.ball_back:
                     self.pidtarget = 0 
                     self.movedir = attackgoaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
@@ -292,8 +307,9 @@ class Passive_Attack(State):
               f"[Ball dir: {self.ball_dir}]",
               f"[Ball dist: {self.ball_dist}]",
               f"[yaw: {self.yaw}]",
-              f"[yellow dir: {self.yellowdir}]",
-              f"[blue dir: {self.bluedir}]",
+              f"[yellow dist: {self.yellowdist}]",
+              f"[dgoal dir: {defencegoaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
+              f"[dgoal dist: {defencegoaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
               f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
         
@@ -301,21 +317,153 @@ class Passive_Attack(State):
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = self.movedir
-            data_struct.output.move_pwr = float(0.0) if data_struct.ball_exists or data_struct.ball_front else float(0.0)
+            data_struct.output.move_pwr = float(0.6) if data_struct.ball_back or data_struct.ball_exists else float(0.0)
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = float(0.0) 
-            data_struct.output.dribbler_speed = float(0.0)
+            data_struct.output.dribbler_speed = (float(0.0) if 0 < attackgoaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
+                                                  else float(0.8))
+
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
+    def guard(self, ctx, target: type[State], **data) -> bool: return True
+
+class ballHiding_Attack(State):
+    def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
+        self.ball_movedir = -1.0
+        self.movedir_smooth = -1.0
+        self.xcomp = 0.0
+        self.ycomp = 0.0
+        self.direction = 0.0
+        self.ball_dir = 0.0
+        self.ball_dist = 0.0
+        self.target_yellow = False
+        self.target_blue = False
+        self.bluedir = 0.0
+        self.yellowdir = 0.0
+        self.bluedist = 0.0
+        self.yellowdist = 0.0
+        self.goal_yaw = 0.0
+        self.yaw = 0.0
+        self.ball_front = False
+        self.ball_back = False
+        self.xcomp = 0
+        self.ycomp = 0
+        self.bluegoal_found = False
+        self.yellowgoal_found = False
+        self.pidtarget = 0
+        self.yaw = 0.0
+        self.move_pwr = 0.0
+        self.movedir = 0.0
+        return None
+    
+    def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
+    def update(self, ctx, **data) -> Optional[Transition]:
+        def floating(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0.0
+        # validate CTX
+        if not ctx:
+            raise Warning("Global data struct not passed in")
+        if 'output_struct' not in ctx:
+            raise AttributeError("Cannot find global data struct")
+        if 'data_lock' not in ctx:
+            raise AttributeError("Cannot find global data lock")
+        # else grab the data from it
+        data_lock = ctx['data_lock']
+        data_struct = ctx['output_struct']
+
+        with data_lock:
+            self.ball_dist = floating(data_struct.ball_dist)
+            self.ball_dir = floating(data_struct.ball_dir)
+            self.yellowdir = floating(data_struct.goal_yellow.dir)
+            self.bluedir = floating(data_struct.goal_blue.dir)
+            self.yellowdist = floating(data_struct.goal_yellow.dist)
+            self.bluedist = floating(data_struct.goal_blue.dist)
+            self.ball_front = data_struct.ball_front #Light gate does not detect ball
+            self.ball_back = data_struct.ball_back #Light gate detects ball in the front dribbler
+            self.target_yellow = data_struct.target_yellow #Button pressed for yellow
+            self.target_blue = data_struct.target_blue #Button pressed for blue
+            self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
+            self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
+
+        #Goal Movement Direction
+        def goaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldir = yellowdir
+            elif target_blue and bluegoal_found:
+                goaldir = bluedir
+            else:
+                goaldir = float(0.0)
+            return goaldir
+        
+        #Goal Movement Distance
+        def goaldist(target_yellow, target_blue, yellowdist, bluedist, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldist = yellowdist
+            elif target_blue and bluegoal_found:
+                goaldist = bluedist
+            else:
+                goaldist = float(0.0)
+            return goaldist
+        
+
+        #---CAPTURED BALL---
+        #if the ball is in the capture zone- for some reason self.ball_back is when ball is captured
+        if self.ball_back:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+
+            if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 800:
+                self.pidtarget = 0 #set pid target to goal
+                self.yaw = float(180.0)
+                self.move_pwr = float(0.6)
+            else:
+                self.pidtarget = 0 #set pid target to goal
+                self.yaw = float(0.0)
+                self.move_pwr = float(0.6)
+
+                #Shoot the ball probably
+                # self.move_pwr = float(0.0)
+
+        #---NOT CAPTURED BALL---
+        elif data_struct.ball_exists:
+            self.pidtarget = 1 #Set pid target to ball
+            self.movedir = self.ball_dir
+            self.move_pwr = float(0.6)
+            self.yaw = self.ball_dir
+
+        else:
+            self.move_pwr = float(0.0)
+            self.movedir = 0.0
+            self.yaw = 0.0
+
+        print(f"[Movedir: {self.movedir}]",
+              f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
+              f"[Ball dir: {self.ball_dir}]",
+              f"[Ball dist: {self.ball_dist}]",
+              f"[yaw: {self.yaw}]",
+              f"[goal dir: {goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
+              f"[goal dist: {goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
+              f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
+              f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
+        
+        with data_lock:
+            data_struct.output = cam_data.UndercarriageCMD()
+            data_struct.output.running = True
+            data_struct.output.move_dir = self.movedir
+            data_struct.output.move_pwr = self.move_pwr
+            data_struct.output.x_comp = self.xcomp 
+            data_struct.output.y_comp = self.ycomp
+            data_struct.output.PID_target = self.pidtarget
+            data_struct.output.desired_colour = 0xFFFFFFFF
+            data_struct.output.desired_threshold = float(-1.0)
+            data_struct.output.desired_yaw = float(self.yaw ) % 360
+            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
+                                                  else float(0.8))
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
-
-    """As the name suggests, this state does literally nothing"""
-    def enter(self, ctx, **data) -> None: ...
-    def exit(self, ctx) -> None: ...
-    def update(self, ctx, **data) -> Optional[Transition]: ...
-    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: ...
-    def guard(self, ctx, target: type[State], **data) -> bool: return True

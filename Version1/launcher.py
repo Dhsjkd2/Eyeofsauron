@@ -6,7 +6,7 @@ import sys, pathlib
 from dataclasses import dataclass
 from threading import Lock
 
-from components.statedefs import AggressiveAttack
+from components.statedefs import AggressiveAttack, PassiveAttack, ballHiding_Attack
 if __package__ is None or __package__ == "":
     sys.path.append(str(pathlib.Path(__file__).resolve().parents[1]))
     __package__ = "Version1"
