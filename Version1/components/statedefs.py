@@ -18,11 +18,8 @@ __all__ = ["AggressiveAttack", "PassiveAttack","ballHiding_Attack"]
 
 class AggressiveAttack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
-        self.ball_movedir = -1.0
-        self.movedir_smooth = -1.0
         self.xcomp = 0.0
         self.ycomp = 0.0
-        self.direction = 0.0
         self.ball_dir = 0.0
         self.ball_dist = 0.0
         self.target_yellow = False
@@ -31,15 +28,14 @@ class AggressiveAttack(State):
         self.yellowdir = 0.0
         self.bluedist = 0.0
         self.yellowdist = 0.0
-        self.goal_yaw = 0.0
-        self.yaw = 0.0
+        self.targetyaw = 0.0
         self.ball_front = False
         self.ball_back = False
-        self.xcomp = 0
-        self.ycomp = 0
         self.bluegoal_found = False
         self.yellowgoal_found = False
         self.pidtarget = 0
+        self.move_pwr = 0.0
+        self.movedir = 0.0
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -116,11 +112,11 @@ class AggressiveAttack(State):
 
             if 600 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
                 self.pidtarget = 0 #set pid target to goal
-                self.yaw = float(180.0)
+                self.targetyaw = float(180.0)
                 self.move_pwr = float(0.6)
             else:
                 self.pidtarget = 0 #set pid target to goal
-                self.yaw = float(0.0)
+                self.targetyaw = float(0.0)
                 self.move_pwr = float(0.6)
 
             #---STRIKING STATE---
@@ -141,7 +137,7 @@ class AggressiveAttack(State):
               f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
               f"[Ball dir: {self.ball_dir}]",
               f"[Ball dist: {self.ball_dist}]",
-              f"[yaw: {self.yaw}]",
+              f"[yaw: {self.targetyaw}]",
               f"[goal dir: {goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[goal dist: {goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
@@ -157,7 +153,7 @@ class AggressiveAttack(State):
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = self.yaw
+            data_struct.output.desired_yaw = self.targetyaw
             data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 400
                                                   else float(0.8))
 
@@ -166,11 +162,8 @@ class AggressiveAttack(State):
 
 class PassiveAttack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
-        self.ball_movedir = -1.0
-        self.movedir_smooth = -1.0
         self.xcomp = 0.0
         self.ycomp = 0.0
-        self.direction = 0.0
         self.ball_dir = 0.0
         self.ball_dist = 0.0
         self.target_yellow = False
@@ -179,15 +172,14 @@ class PassiveAttack(State):
         self.yellowdir = 0.0
         self.bluedist = 0.0
         self.yellowdist = 0.0
-        self.goal_yaw = 0.0
-        self.yaw = 0.0
+        self.targetyaw = 0.0
         self.ball_front = False
         self.ball_back = False
-        self.xcomp = 0
-        self.ycomp = 0
         self.bluegoal_found = False
         self.yellowgoal_found = False
         self.pidtarget = 0
+        self.move_pwr = 0.0
+        self.movedir = 0.0
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -306,7 +298,7 @@ class PassiveAttack(State):
         print(f"[Movedir: {self.movedir}]",
               f"[Ball dir: {self.ball_dir}]",
               f"[Ball dist: {self.ball_dist}]",
-              f"[yaw: {self.yaw}]",
+              f"[yaw: {self.targetyaw}]",
               f"[yellow dist: {self.yellowdist}]",
               f"[dgoal dir: {defencegoaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[dgoal dist: {defencegoaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
@@ -332,11 +324,8 @@ class PassiveAttack(State):
 
 class ballHiding_Attack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
-        self.ball_movedir = -1.0
-        self.movedir_smooth = -1.0
         self.xcomp = 0.0
         self.ycomp = 0.0
-        self.direction = 0.0
         self.ball_dir = 0.0
         self.ball_dist = 0.0
         self.target_yellow = False
@@ -345,18 +334,15 @@ class ballHiding_Attack(State):
         self.yellowdir = 0.0
         self.bluedist = 0.0
         self.yellowdist = 0.0
-        self.goal_yaw = 0.0
-        self.yaw = 0.0
+        self.targetyaw = 0.0
         self.ball_front = False
         self.ball_back = False
-        self.xcomp = 0
-        self.ycomp = 0
         self.bluegoal_found = False
         self.yellowgoal_found = False
         self.pidtarget = 0
-        self.yaw = 0.0
         self.move_pwr = 0.0
         self.movedir = 0.0
+        self.current_yaw = 0.0
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -390,6 +376,7 @@ class ballHiding_Attack(State):
             self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
             self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
+            self.current_yaw = floating(data_struct.yaw)
 
         #Goal Movement Direction
         def goaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
@@ -419,11 +406,11 @@ class ballHiding_Attack(State):
 
             if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 800:
                 self.pidtarget = 0 #set pid target to goal
-                self.yaw = float(180.0)
+                self.targetyaw = float(180.0)
                 self.move_pwr = float(0.6)
             else:
                 self.pidtarget = 0 #set pid target to goal
-                self.yaw = float(0.0)
+                self.targetyaw = float(0.0)
                 self.move_pwr = float(0.6)
 
                 #Shoot the ball probably
@@ -432,20 +419,25 @@ class ballHiding_Attack(State):
         #---NOT CAPTURED BALL---
         elif data_struct.ball_exists:
             self.pidtarget = 1 #Set pid target to ball
-            self.movedir = self.ball_dir
-            self.move_pwr = float(0.6)
-            self.yaw = self.ball_dir
+            self.targetyaw = self.ball_dir #Set the yaw to balldir
+
+            if (self.ball_dir - 15) %360 < self.current_yaw < (self.ball_dir + 15) %360:
+                self.movedir = self.ball_dir
+                self.move_pwr = float(0.6)
+            else:
+                self.movedir = -1.0
+            
 
         else:
             self.move_pwr = float(0.0)
             self.movedir = 0.0
-            self.yaw = 0.0
+            self.targetyaw = 0.0
 
         print(f"[Movedir: {self.movedir}]",
               f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
               f"[Ball dir: {self.ball_dir}]",
               f"[Ball dist: {self.ball_dist}]",
-              f"[yaw: {self.yaw}]",
+              f"[target yaw: {self.targetyaw}]",
               f"[goal dir: {goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[goal dist: {goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
@@ -454,14 +446,14 @@ class ballHiding_Attack(State):
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = self.movedir
-            data_struct.output.move_pwr = self.move_pwr
+            data_struct.output.move_dir = float(0.0) #self.movedir
+            data_struct.output.move_pwr = float(0.6) #self.move_pwr
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = float(self.yaw ) % 360
+            data_struct.output.desired_yaw = self.ball_dir #float(self.targetyaw ) % 360
             data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
                                                   else float(0.8))
 
