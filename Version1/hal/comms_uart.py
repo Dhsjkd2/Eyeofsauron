@@ -235,8 +235,8 @@ class UARTChannel:
                                 self.output_struct.target_yellow = bool(self.rx_data.target_yellow)
                                 self.output_struct.target_blue = bool(self.rx_data.target_blue)
                                 # Lightgates
-                                self.output_struct.ball_front = not bool(self.rx_data.ball_front)
-                                self.output_struct.ball_back = not bool(self.rx_data.ball_back)
+                                self.output_struct.ball_back = not bool(self.rx_data.ball_front)
+                                self.output_struct.ball_front = not bool(self.rx_data.ball_back)
                         if self.rx_btns is not None:
                             with self.data_lock:
                                 self.output_struct.buttons.btn_1 = bool(self.rx_btns.btn_1) if self.output_struct.buttons.btn_1 != True else self.output_struct.buttons.btn_1

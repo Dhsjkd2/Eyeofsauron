@@ -36,6 +36,7 @@ class AggressiveAttack(State):
         self.pidtarget = 0
         self.move_pwr = 0.0
         self.movedir = 0.0
+        self.currentyaw = 0.0
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -63,12 +64,13 @@ class AggressiveAttack(State):
             self.bluedir = floating(data_struct.goal_blue.dir)
             self.yellowdist = floating(data_struct.goal_yellow.dist)
             self.bluedist = floating(data_struct.goal_blue.dist)
-            self.ball_front = data_struct.ball_front #Light gate does not detect ball
-            self.ball_back = data_struct.ball_back #Light gate detects ball in the front dribbler
+            self.ball_front = data_struct.ball_front #Ball in front dribbler
+            self.ball_back = data_struct.ball_back #Ball in back dribbler
             self.target_yellow = data_struct.target_yellow #Button pressed for yellow
             self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
             self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
+            self.current_yaw = floating(data_struct.yaw)
 
         #Goal Movement Direction
         def goaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
@@ -106,18 +108,17 @@ class AggressiveAttack(State):
             return (move_dir) % 360
         
         #---CAPTURED BALL---
-        #if the ball is in the capture zone- for some reason self.ball_back is when ball is captured
-        if self.ball_back:
+        #if the ball is in the capture zone
+        if self.ball_front or self.ball_back:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.move_pwr = float(0.6)
+            self.pidtarget = 0 #set pid target to goal
 
-            if 600 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
-                self.pidtarget = 0 #set pid target to goal
-                self.targetyaw = float(180.0)
-                self.move_pwr = float(0.6)
-            else:
-                self.pidtarget = 0 #set pid target to goal
-                self.targetyaw = float(0.0)
-                self.move_pwr = float(0.6)
+            if 600 > goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
+                self.targetyaw = float(0.0) 
+            #ball-hiding so the robot is moving backward
+            else: self.targetyaw = float(180.0)
+                
 
             #---STRIKING STATE---
             #TODO: no solenoid/kick signal in UndercarriageCMD proto yet, and goal distance isn't tracked
@@ -147,7 +148,7 @@ class AggressiveAttack(State):
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
             data_struct.output.move_dir = self.movedir
-            data_struct.output.move_pwr = float(0.6) if data_struct.ball_back or data_struct.ball_exists else float(0.0)
+            data_struct.output.move_pwr = float(0.6) if data_struct.ball_front or data_struct.ball_exists else float(0.0)
             data_struct.output.x_comp = self.xcomp 
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
@@ -370,8 +371,8 @@ class ballHiding_Attack(State):
             self.bluedir = floating(data_struct.goal_blue.dir)
             self.yellowdist = floating(data_struct.goal_yellow.dist)
             self.bluedist = floating(data_struct.goal_blue.dist)
-            self.ball_front = data_struct.ball_front #Light gate does not detect ball
-            self.ball_back = data_struct.ball_back #Light gate detects ball in the front dribbler
+            self.ball_front = data_struct.ball_front #Ball in front dribbler
+            self.ball_back = data_struct.ball_back #Ball in back dribbler
             self.target_yellow = data_struct.target_yellow #Button pressed for yellow
             self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
@@ -400,18 +401,16 @@ class ballHiding_Attack(State):
         
 
         #---CAPTURED BALL---
-        #if the ball is in the capture zone- for some reason self.ball_back is when ball is captured
-        if self.ball_back:
+        #if the ball is in the capture zone
+        if self.ball_front:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.move_pwr = float(0.6)
+            self.pidtarget = 0 #set pid target to goal
 
             if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 800:
-                self.pidtarget = 0 #set pid target to goal
                 self.targetyaw = float(180.0)
-                self.move_pwr = float(0.6)
-            else:
-                self.pidtarget = 0 #set pid target to goal
-                self.targetyaw = float(0.0)
-                self.move_pwr = float(0.6)
+            else: self.targetyaw = float(0.0)
+
 
                 #Shoot the ball probably
                 # self.move_pwr = float(0.0)
