@@ -6,7 +6,8 @@ import numpy as np
 import math
 from typing import Any
 from .geometry import compute_vector
-from .utils import get_mask, filter_contours
+from .utils import get_mask, filter_contours, scan_radial_mask
+from .state import LinePoint
 from hal.camera import CameraManager
 from hal.comms_uart import UARTChannel, MessageType
 
@@ -24,7 +25,28 @@ class BallTracker:
         self.first_blue_color_bounds = ([100, 150, 50], [160, 255, 255])
         self.second_blue_color_bounds = ([90, 150, 50], [160, 255, 255])
         self.first_yellow_color_bounds = ([10, 220, 50], [25, 255, 255])
-        self.second_yellow_color_bounds = ([10, 220, 120], [25, 255, 255])  
+        self.second_yellow_color_bounds = ([10, 220, 120], [25, 255, 255])
+        # White field-boundary line: needs field calibration, same as the bounds above.
+        self.white_color_bounds = ([0, 0, 180], [179, 60, 255])
+        self.line_angle_bins = 36   # 10 degree resolution
+        self.line_radius_bins = 150
+        self.line_min_radius = 300  # excludes robot body/ball/lens-post area near mirror center; needs calibration
+        self.line_max_radius = 600  # matches the mirror crop radius used below
+        # Line-shape validation (rejects hits that aren't actually line-shaped): both need calibration.
+        self.line_max_thickness_px = 40   # rejects white regions radially thicker than a real line
+        self.line_angle_tolerance_bins = 1  # neighbor-bin window for the angular-continuity check
+        self.line_radius_tolerance_px = 50  # neighbor must be within this many px to confirm continuity
+        # raw warpPolar angle (radians, for reconstructing pixel coords) and the
+        # reported direction per bin (matches get_angle()'s (angle + 90) % 360 convention),
+        # both precomputed once since they only depend on line_angle_bins.
+        self._line_theta_raw_rad = [
+            bin_idx * 2.0 * math.pi / self.line_angle_bins
+            for bin_idx in range(self.line_angle_bins)
+        ]
+        self._line_angle_table = [
+            (bin_idx * 360.0 / self.line_angle_bins + 90.0) % 360.0
+            for bin_idx in range(self.line_angle_bins)
+        ]
         if 'camera' not in robot:
             raise AttributeError("Camera not found in robot")
         if 'output_struct' not in robot:
@@ -51,6 +73,7 @@ class BallTracker:
         self.bluedir = 0
         self.yellowdist = None
         self.bluedist = None
+        self.line_points = []  # list of (dir_deg, dist_px) this frame
         self.callback_functions = [self.copy_data]
 
         # FPS
@@ -110,6 +133,13 @@ class BallTracker:
             self.data_struct.goal_blue.found = self.bluedir is not None
 
             self.data_struct.ball_exists = self.sees_ball
+
+            #Line points sending (vision white-line detection, distinct from the physical line_dir/line_dist sensor)
+            remapped_points = []
+            for raw_dir, dist_px in self.line_points:
+                remapped_dir = 540.0 - raw_dir if raw_dir > 180 else 180.0 - raw_dir
+                remapped_points.append(LinePoint(dir=remapped_dir, dist=dist_px))
+            self.data_struct.vision_line_points = remapped_points
 
     def process_frame(self, rgb_array, hsv_array):
         
@@ -174,7 +204,30 @@ class BallTracker:
         yellowmask1 = get_mask(hsv_masked, *self.first_yellow_color_bounds)
         yellowmask2 = get_mask(hsv_masked, *self.second_yellow_color_bounds)
         yellowmask = cv2.bitwise_or(yellowmask1, yellowmask2)
-    
+
+        whitemask = get_mask(hsv_masked, *self.white_color_bounds)
+        line_found, line_radius_px = scan_radial_mask(
+            whitemask, self.center, self.line_max_radius,
+            self.line_angle_bins, self.line_radius_bins,
+            min_radius=self.line_min_radius,
+            max_thickness_px=self.line_max_thickness_px,
+            angle_tolerance_bins=self.line_angle_tolerance_bins,
+            radius_tolerance_px=self.line_radius_tolerance_px,
+        )
+        self.line_points = [
+            (self._line_angle_table[i], float(line_radius_px[i]))
+            for i in range(self.line_angle_bins) if line_found[i]
+        ]
+
+        if self.debug:
+            for i in range(self.line_angle_bins):
+                if not line_found[i]:
+                    continue
+                r = float(line_radius_px[i])
+                theta = self._line_theta_raw_rad[i]
+                lx = int(self.center[0] + r * math.cos(theta))
+                ly = int(self.center[1] + r * math.sin(theta))
+                cv2.circle(rgb_array, (lx, ly), 4, (255, 0, 255), -1)
 
         orangecontours, _ = cv2.findContours(orangemask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         bluecontours, _ = cv2.findContours(bluemask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -287,7 +340,10 @@ class BallTracker:
                 info_text = f"No ball"
                 self.sees_ball = False
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
-                
+
+            line_text = f"Line: {len(self.line_points)} pts"
+            cv2.putText(rgb_array, line_text, (10, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+
             if self.frame_times:
                 fps = 1.0 / (sum(self.frame_times) / len(self.frame_times))
                 fps_text = f"FPS: {fps:.1f}"

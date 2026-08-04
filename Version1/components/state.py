@@ -24,6 +24,11 @@ class GoalData:
   found: bool = False
 
 @dataclass
+class LinePoint:
+  dir: float = 0.0
+  dist: float = 0.0
+
+@dataclass
 class RobotPos:
   x: float = 0.0
   y: float = 0.0
@@ -40,6 +45,7 @@ class DataStruct:
   ball_dist: float = float(0.0)
   line_dir: Optional[float] = None
   line_dist: Optional[float] = None
+  vision_line_points: list = field(default_factory=list)  # list[LinePoint], from camera white-line detection
   goal_yellow: GoalData = field(default_factory=GoalData)
   goal_blue: GoalData = field(default_factory=GoalData)
   pos: RobotPos = field(default_factory=RobotPos)

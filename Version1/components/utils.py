@@ -3,7 +3,7 @@ import asyncio
 import numpy as np
 from typing import Callable, Optional
 
-__all__ = ["get_mask", "filter_contours", "RobotTimer"]
+__all__ = ["get_mask", "filter_contours", "scan_radial_mask", "RobotTimer"]
 
 def get_mask(hsv, lower, upper):
     lower = np.array(lower, dtype=np.uint8)
@@ -30,6 +30,82 @@ def filter_contours(contours, min_area, circle_threshold=None):
             if circularity < circle_threshold:
                 continue
         yield cnt
+
+def scan_radial_mask(
+    mask, center, max_radius, angle_bins, radius_bins,
+    min_radius=0, require_consecutive=True,
+    max_thickness_px=None,
+    angle_tolerance_bins=1, radius_tolerance_px=None,
+):
+    """
+    Cheap radial scan of a binary mask around `center`: for each of `angle_bins`
+    evenly-spaced directions, finds the pixel distance to the nearest set pixel.
+
+    Uses cv2.warpPolar to resample the mask into a small (radius_bins x angle_bins)
+    polar image, then a vectorized argmax per row - avoids findContours/moments,
+    which don't suit thin ring/arc shapes like a field boundary line anyway.
+
+    Two optional shape checks reject hits that don't actually look line-like:
+    - max_thickness_px: rejects a hit if the white run at that angle is thicker
+      (radially) than a real line should be - filters broad white objects (another
+      robot, a banner) rather than a thin boundary line.
+    - angle_tolerance_bins / radius_tolerance_px: rejects a hit with no similar
+      neighbor within `angle_tolerance_bins` bins and `radius_tolerance_px` pixels.
+      A real boundary is a continuous arc, so an isolated single-bin hit with no
+      matching neighbor is more likely glare/noise than an actual line.
+
+    Returns:
+    - found: bool ndarray, shape (angle_bins,)
+    - radius_px: float ndarray, shape (angle_bins,) - only valid where found is True
+    """
+    polar = cv2.warpPolar(
+        mask, (radius_bins, angle_bins), center, max_radius,
+        cv2.WARP_POLAR_LINEAR | cv2.INTER_LINEAR,
+    )
+    polar = polar > 0
+
+    min_col = int(min_radius / max_radius * radius_bins) if max_radius else 0
+    sub = polar[:, min_col:]
+    px_per_col = (max_radius - min_radius) / max(sub.shape[1], 1)
+
+    if require_consecutive and sub.shape[1] > 1:
+        hits = sub[:, :-1] & sub[:, 1:]
+    else:
+        hits = sub
+
+    found = hits.any(axis=1)
+    first_idx = np.argmax(hits, axis=1)
+    radius_px = min_radius + first_idx * (max_radius - min_radius) / max(hits.shape[1], 1)
+
+    if max_thickness_px is not None:
+        max_thickness_cols = max(int(max_thickness_px / px_per_col), 1)
+        for i in range(angle_bins):
+            if not found[i]:
+                continue
+            col = int(first_idx[i])
+            run = 0
+            while col < sub.shape[1] and sub[i, col] and run <= max_thickness_cols:
+                run += 1
+                col += 1
+            if run > max_thickness_cols:
+                found[i] = False
+
+    if radius_tolerance_px is not None and angle_tolerance_bins > 0:
+        confirmed = np.zeros_like(found)
+        for i in range(angle_bins):
+            if not found[i]:
+                continue
+            for offset in range(1, angle_tolerance_bins + 1):
+                for j in ((i - offset) % angle_bins, (i + offset) % angle_bins):
+                    if found[j] and abs(radius_px[j] - radius_px[i]) <= radius_tolerance_px:
+                        confirmed[i] = True
+                        break
+                if confirmed[i]:
+                    break
+        found = confirmed
+
+    return found, radius_px
+
 
 class RobotTimer:
     def __init__(self, time: float, callback: Callable, auto_reload: bool = False):
