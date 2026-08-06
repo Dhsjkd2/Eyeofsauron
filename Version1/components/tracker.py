@@ -6,7 +6,7 @@ import numpy as np
 import math
 from typing import Any
 from .geometry import compute_vector
-from .utils import get_mask, filter_contours, scan_radial_mask
+from .utils import get_mask, filter_contours, scan_radial_mask, filter_mask_by_area
 from .state import LinePoint
 from hal.camera import CameraManager
 from hal.comms_uart import UARTChannel, MessageType
@@ -26,19 +26,17 @@ class BallTracker:
         self.second_blue_color_bounds = ([90, 150, 50], [160, 255, 255])
         self.first_yellow_color_bounds = ([10, 220, 50], [25, 255, 255])
         self.second_yellow_color_bounds = ([10, 220, 120], [25, 255, 255])
-        # White field-boundary line: needs field calibration, same as the bounds above.
-        self.white_color_bounds = ([0, 0, 180], [179, 60, 255])
-        self.line_angle_bins = 36   # 10 degree resolution
+        self.white_color_bounds = ([0, 0, 35], [179, 65, 255])
+        self.mirror_radius = 480
+        self.line_angle_bins = 72   # 5 degree resolution
         self.line_radius_bins = 150
-        self.line_min_radius = 300  # excludes robot body/ball/lens-post area near mirror center; needs calibration
-        self.line_max_radius = 600  # matches the mirror crop radius used below
-        # Line-shape validation (rejects hits that aren't actually line-shaped): both need calibration.
+        self.line_min_radius = 220
+        self.line_max_radius = self.mirror_radius  # matches the mirror crop radius used below
         self.line_max_thickness_px = 40   # rejects white regions radially thicker than a real line
+        self.line_min_component_area = 1200
         self.line_angle_tolerance_bins = 1  # neighbor-bin window for the angular-continuity check
-        self.line_radius_tolerance_px = 50  # neighbor must be within this many px to confirm continuity
-        # raw warpPolar angle (radians, for reconstructing pixel coords) and the
-        # reported direction per bin (matches get_angle()'s (angle + 90) % 360 convention),
-        # both precomputed once since they only depend on line_angle_bins.
+        self.line_radius_tolerance_px = None  # disabled: a close-range line can be angularly narrow
+
         self._line_theta_raw_rad = [
             bin_idx * 2.0 * math.pi / self.line_angle_bins
             for bin_idx in range(self.line_angle_bins)
@@ -178,7 +176,7 @@ class BallTracker:
         try:
                 
             new_mirror_mask = np.zeros(rgb_array.shape[:2], dtype=np.uint8)
-            cv2.circle(new_mirror_mask, mask_center, 600, 255, -1)
+            cv2.circle(new_mirror_mask, mask_center, self.mirror_radius, 255, -1)
             # inverted_mask = cv2.bitwise_not(new_mirror_mask)
             inverted_mask = new_mirror_mask
             rgb_array[:] = cv2.bitwise_and(rgb_array, rgb_array, mask=inverted_mask)
@@ -206,6 +204,7 @@ class BallTracker:
         yellowmask = cv2.bitwise_or(yellowmask1, yellowmask2)
 
         whitemask = get_mask(hsv_masked, *self.white_color_bounds)
+        whitemask = filter_mask_by_area(whitemask, self.line_min_component_area)
         line_found, line_radius_px = scan_radial_mask(
             whitemask, self.center, self.line_max_radius,
             self.line_angle_bins, self.line_radius_bins,
@@ -227,7 +226,7 @@ class BallTracker:
                 theta = self._line_theta_raw_rad[i]
                 lx = int(self.center[0] + r * math.cos(theta))
                 ly = int(self.center[1] + r * math.sin(theta))
-                cv2.circle(rgb_array, (lx, ly), 4, (255, 0, 255), -1)
+                cv2.circle(rgb_array, (lx, ly), 12, (255, 0, 255), -1)
 
         orangecontours, _ = cv2.findContours(orangemask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         bluecontours, _ = cv2.findContours(bluemask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)

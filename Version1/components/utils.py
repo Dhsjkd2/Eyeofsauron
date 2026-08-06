@@ -3,7 +3,7 @@ import asyncio
 import numpy as np
 from typing import Callable, Optional
 
-__all__ = ["get_mask", "filter_contours", "scan_radial_mask", "RobotTimer"]
+__all__ = ["get_mask", "filter_contours", "scan_radial_mask", "filter_mask_by_area", "RobotTimer"]
 
 def get_mask(hsv, lower, upper):
     lower = np.array(lower, dtype=np.uint8)
@@ -30,6 +30,26 @@ def filter_contours(contours, min_area, circle_threshold=None):
             if circularity < circle_threshold:
                 continue
         yield cnt
+
+def filter_mask_by_area(mask, min_area):
+    """
+    Keeps only connected components of `mask` with area >= min_area, zeroing
+    everything else. Real line strokes form large contiguous blobs, while stray
+    matches on noisy-but-uniform surfaces (e.g. a colored wall under low light)
+    tend to be scattered specks well below that size - measured on a real frame,
+    line segments ran 2800-7200px while every noise speck stayed under ~2000px,
+    usually under 400px. This is a more reliable noise filter for that case than
+    the angular-continuity check in scan_radial_mask, which can reject a real but
+    angularly-narrow close-range line while accepting a broad noise cluster that
+    happens to be self-consistent across neighboring angle bins.
+    """
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    clean = np.zeros_like(mask)
+    for i in range(1, stats.shape[0]):
+        if stats[i, cv2.CC_STAT_AREA] >= min_area:
+            clean[labels == i] = 255
+    return clean
+
 
 def scan_radial_mask(
     mask, center, max_radius, angle_bins, radius_bins,
