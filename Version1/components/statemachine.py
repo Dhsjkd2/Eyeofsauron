@@ -6,6 +6,7 @@ from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
 from threading import Lock
 import asyncio
 from .state import State, Transition, DataStruct
+from .line_avoidance import apply_line_avoidance
 
 __all__ = ["StateMachine"]
 
@@ -58,6 +59,7 @@ class StateMachine:
         trans = self._state.update(self.ctx, **data)
         if isinstance(trans, Transition):
             self._transition(trans)
+        self._apply_line_avoidance()
     
     def last_state(self, x: int = 0) -> List[str]:
         """Returns the names of the last x states (most recent)"""
@@ -140,6 +142,24 @@ class StateMachine:
 
 
     # ---- Private/Internal API ----
+
+    def _apply_line_avoidance(self) -> None:
+        """Clamps whatever movement command the active state just produced so it
+        doesn't carry the robot across a detected boundary line, regardless of
+        which state is running. Skipped entirely while the robot has the ball
+        captured (ball_front or ball_back) - that's the only condition that
+        neglects line avoidance, so the robot is free to cross the line to score
+        rather than getting held up in front of the goal."""
+        with self.data_lock:
+            cmd = self.output.output
+            line_points = self.output.vision_line_points
+            if cmd is None or not line_points:
+                return
+            if self.output.ball_front or self.output.ball_back:
+                return
+            cmd.move_dir, cmd.move_pwr = apply_line_avoidance(
+                cmd.move_dir, cmd.move_pwr, line_points
+            )
 
     def _record_history(self, name: str, data: Dict[str: Any] | None) -> None:
         self.history.append(StateHistory(state_name=name, data=data))

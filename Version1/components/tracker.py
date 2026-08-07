@@ -22,11 +22,11 @@ class BallTracker:
         self.fallback_threshold = 10
         self.first_orange_color_bounds = ([0, 180, 100], [8, 255, 255])
         self.second_orange_color_bounds = ([0, 180, 50], [8, 255, 255])
-        self.first_blue_color_bounds = ([100, 150, 50], [160, 255, 255])
-        self.second_blue_color_bounds = ([90, 150, 50], [160, 255, 255])
-        self.first_yellow_color_bounds = ([10, 220, 50], [25, 255, 255])
-        self.second_yellow_color_bounds = ([10, 220, 120], [25, 255, 255])
-        self.white_color_bounds = ([0, 0, 35], [179, 65, 255])
+        self.first_blue_color_bounds = ([100, 90, 20], [160, 255, 255])  # loosened S/V floors for low-light goal detection; needs field calibration
+        self.second_blue_color_bounds = ([90, 90, 20], [160, 255, 255])  # loosened S/V floors for low-light goal detection; needs field calibration
+        self.first_yellow_color_bounds = ([10, 210, 20], [25, 255, 255])  # V floor loosened for low-light; S kept high, measured against real swatch (S=222) vs wall false-positive (S<=170)
+        self.second_yellow_color_bounds = ([10, 210, 50], [25, 255, 255])  # V floor loosened for low-light; S kept high, measured against real swatch (S=222) vs wall false-positive (S<=170)
+        self.white_color_bounds = ([0, 0, 35], [179, 30, 255])  # tightened S ceiling: real test frame showed a pale wall false-triggering as "line" at S<=38; still not fully separable by color alone (needs field validation)
         self.mirror_radius = 480
         self.line_angle_bins = 72   # 5 degree resolution
         self.line_radius_bins = 150
@@ -161,7 +161,7 @@ class BallTracker:
         # hole_mask = np.ones(mask_size, dtype=np.uint8) * 255
         # cv2.circle(hole_mask, mask_center, 30, 0, -1)
 
-        cv2.circle(rgb_array, mask_center, radius=80, color=(0, 0, 0), thickness=-1)
+        cv2.circle(rgb_array, mask_center, radius=60, color=(0, 0, 0), thickness=-1)
         #cv2.circle(hsv_array, mask_center, 40, 0, 255, -1)
 
 
@@ -198,10 +198,15 @@ class BallTracker:
         bluemask1 = get_mask(hsv_masked, *self.first_blue_color_bounds)
         bluemask2 = get_mask(hsv_masked, *self.second_blue_color_bounds)
         bluemask = cv2.bitwise_or(bluemask1, bluemask2)
+        # loosened blue thresholds pick up single-pixel noise specks; erode them away
+        # before dilating back so the solid goal blob itself is left intact
+        bluemask = cv2.morphologyEx(bluemask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 
         yellowmask1 = get_mask(hsv_masked, *self.first_yellow_color_bounds)
         yellowmask2 = get_mask(hsv_masked, *self.second_yellow_color_bounds)
         yellowmask = cv2.bitwise_or(yellowmask1, yellowmask2)
+        # loosened yellow thresholds pick up single-pixel noise specks; same fix as blue
+        yellowmask = cv2.morphologyEx(yellowmask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 
         whitemask = get_mask(hsv_masked, *self.white_color_bounds)
         whitemask = filter_mask_by_area(whitemask, self.line_min_component_area)
