@@ -26,7 +26,7 @@ class BallTracker:
         self.second_blue_color_bounds = ([90, 90, 20], [160, 255, 255])  # loosened S/V floors for low-light goal detection; needs field calibration
         self.first_yellow_color_bounds = ([10, 210, 20], [25, 255, 255])  # V floor loosened for low-light; S kept high, measured against real swatch (S=222) vs wall false-positive (S<=170)
         self.second_yellow_color_bounds = ([10, 210, 50], [25, 255, 255])  # V floor loosened for low-light; S kept high, measured against real swatch (S=222) vs wall false-positive (S<=170)
-        self.white_color_bounds = ([0, 0, 35], [179, 30, 255])  # tightened S ceiling: real test frame showed a pale wall false-triggering as "line" at S<=38; still not fully separable by color alone (needs field validation)
+        self.white_color_bounds = ([0, 0, 35], [179, 65, 255])  # S<=30 was measured to cut real line detection to ~0/72 bins (median real line pixel S=45); S<=65 peaks at 29/72 on the same real frame. A pale wall can still false-trigger at this ceiling (S<=38 in one test room) - not separable from a real line by color alone; rely on min_radius/thickness/component-area filters for that case
         self.mirror_radius = 480
         self.line_angle_bins = 72   # 5 degree resolution
         self.line_radius_bins = 150

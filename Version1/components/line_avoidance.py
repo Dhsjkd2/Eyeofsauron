@@ -1,10 +1,7 @@
 import math
 
-# Distance (px) from the robot's own position at which boundary-line braking starts,
-# and the distance at which it's fully stopped (no further motion toward the line).
-# Both need field calibration - same as the tracker's line_min_radius/mirror_radius.
-LINE_SAFE_DIST_PX = 270.0
-LINE_STOP_DIST_PX = 225.0
+LINE_SAFE_DIST_PX = 245.0
+LINE_STOP_DIST_PX = 220.0
 
 __all__ = ["apply_line_avoidance"]
 
