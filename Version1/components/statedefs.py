@@ -402,15 +402,15 @@ class ballHiding_Attack(State):
 
         #---CAPTURED BALL---
         #if the ball is in the capture zone
-        if self.ball_front:
+        if self.ball_front or self.ball_back:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.move_pwr = float(0.6)
             self.pidtarget = 0 #set pid target to goal
 
-            if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 800:
-                self.targetyaw = float(180.0)
-            else: self.targetyaw = float(0.0)
-
+            if 600 > goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
+                self.targetyaw = float(0.0) 
+            #ball-hiding so the robot is moving backward
+            else: self.targetyaw = float(180.0)
 
                 #Shoot the ball probably
                 # self.move_pwr = float(0.0)
@@ -418,14 +418,15 @@ class ballHiding_Attack(State):
         #---NOT CAPTURED BALL---
         elif data_struct.ball_exists:
             self.pidtarget = 1 #Set pid target to ball
-            self.targetyaw = self.ball_dir #Set the yaw to balldir
+            self.move_pwr = float(0.6)
+            self.movedir = self.ball_dir
 
-            if (self.ball_dir - 15) %360 < self.current_yaw < (self.ball_dir + 15) %360:
-                self.movedir = self.ball_dir
-                self.move_pwr = float(0.6)
+            angle_from_front = self.ball_dir % 360
+            angle_from_front = min(angle_from_front, 360 - angle_from_front)
+            if angle_from_front <= 90:
+                self.targetyaw = self.ball_dir  # capture with the front dribbler
             else:
-                self.movedir = -1.0
-            
+                self.targetyaw = (self.ball_dir + 180) % 360  # capture with the back dribbler
 
         else:
             self.move_pwr = float(0.0)
@@ -445,14 +446,14 @@ class ballHiding_Attack(State):
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
-            data_struct.output.move_dir = float(0.0) #self.movedir
-            data_struct.output.move_pwr = float(0.6) #self.move_pwr
-            data_struct.output.x_comp = self.xcomp 
+            data_struct.output.move_dir = self.movedir
+            data_struct.output.move_pwr = self.move_pwr
+            data_struct.output.x_comp = self.xcomp
             data_struct.output.y_comp = self.ycomp
             data_struct.output.PID_target = self.pidtarget
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
-            data_struct.output.desired_yaw = self.ball_dir #float(self.targetyaw ) % 360
+            data_struct.output.desired_yaw = float(self.targetyaw) % 360
             data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
                                                   else float(0.8))
 
