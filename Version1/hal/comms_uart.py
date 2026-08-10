@@ -1,10 +1,7 @@
 import serial
 import asyncio
-from threading import Lock
 import proto.camera_data_pb2 as cam_data
-from dataclasses import dataclass
 from enum import Enum, auto
-from components import buttons
 
 # the code needs to be non-blocking hence the async
 

@@ -8,22 +8,6 @@ __all__ = ["apply_line_avoidance"]
 
 def apply_line_avoidance(move_dir, move_pwr, line_points,
                           safe_dist=LINE_SAFE_DIST_PX, stop_dist=LINE_STOP_DIST_PX):
-    """
-    Clamps a desired (move_dir deg, move_pwr) command so it never carries the robot
-    further into any nearby detected boundary line, while leaving the tangential
-    (along-the-line) component of motion untouched.
-
-    For each detected line_points entry closer than `safe_dist`, the component of
-    the desired movement vector pointing toward that bit of line is scaled down
-    (linearly, based on how deep into the safe/stop band the line is) and
-    subtracted out. Motion away from or alongside the line is never reduced.
-
-    This needs no special case for "the ball is right next to the line" - the
-    robot is still free to close in from a safe angle or slide along the boundary;
-    it just can't be pushed past `stop_dist` from the line itself. A robot that's
-    already inside the safe band (or resting against the line) degrades to the
-    same formula rather than a separate branch.
-    """
     if not line_points or move_pwr <= 0:
         return move_dir, move_pwr
 

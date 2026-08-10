@@ -1,12 +1,8 @@
-import threading
 import io
 import logging
-import time
 from http import server
 import socketserver
-import cv2
-import asyncio
-from threading import Lock, Condition
+from threading import Condition
 
 class StreamingOutput(io.BufferedIOBase):
         def __init__(self):

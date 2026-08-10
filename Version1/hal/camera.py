@@ -1,4 +1,3 @@
-import numpy as np
 import asyncio
 import cv2
 import threading
@@ -12,7 +11,6 @@ class CameraManager:
     def __init__(self, img_size):
         self.port = 8000
         self.img_size = 1000
-        self.latest_frame = None
         self.center = (img_size // 2, img_size // 2)
         self.picam2 = Picamera2()
         self.user_call_back = None
@@ -26,9 +24,6 @@ class CameraManager:
             "Contrast": 1, "Saturation": 1.5, "Sharpness": 1.5
         })
         self.server = None
-        self.kernel = np.ones((5, 5), np.uint8)
-        self.mirror_mask = self._create_mask(self.center, img_size // 2, fill=255)
-        self.hole_mask = self._create_mask(self.center, 240, fill=0, invert=True)
         self.tasks = [self.start]
 
     async def start(self):
@@ -50,15 +45,6 @@ class CameraManager:
             self.server.server_close()
         self.picam2.stop_recording()
 
-    def _create_mask(self, center, radius, fill=255, invert=False):
-        mask = np.zeros((self.img_size, self.img_size), dtype=np.uint8)
-        if invert:
-            mask.fill(255)
-            cv2.circle(mask, center, radius, fill, -1)
-        else:
-            cv2.circle(mask, center, radius, fill, -1)
-        return mask
-    
     def default_cam_callback(self, request):
         with MappedArray(request, "main") as m:
             # convert frame to necessary format

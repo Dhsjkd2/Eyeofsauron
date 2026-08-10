@@ -33,7 +33,3 @@ def compute_vector(center, x, y):
     x_comp = math.cos(math.radians(balldir))
     y_comp = math.sin(math.radians(balldir))
     return balldir, truedist, x_comp, y_comp
-
-def compute_goal(center, x, y):
-    heading, _, _, _ = compute_vector(center, x, y)
-    return heading

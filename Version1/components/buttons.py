@@ -1,11 +1,4 @@
-from enum import Enum, auto
-from dataclasses import dataclass, field
-from typing import Optional
-
-class Command(Enum):
-    SWITCH_4 = auto()
-    SWITCH_5 = auto()
-    SWITCH_6 = auto()
+from dataclasses import dataclass
 
 @dataclass
 class Buttons:

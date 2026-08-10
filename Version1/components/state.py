@@ -37,7 +37,7 @@ class RobotPos:
 @dataclass
 class DataStruct:
   # ---- robot info ----
-  buttons: bytes = '\xFFFFFFFF'
+  buttons: buttons.Buttons = field(default_factory=buttons.Buttons)
   yaw: float = -1.0
   has_ball: bool = False
   ball_exists: bool = False
@@ -51,7 +51,6 @@ class DataStruct:
   pos: RobotPos = field(default_factory=RobotPos)
   ball_front: bool = False
   ball_back: bool = False
-  button: Buttons = None
   target_yellow: bool = False
   target_blue: bool = False
   # ---- command output ----

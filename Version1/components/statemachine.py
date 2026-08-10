@@ -1,11 +1,9 @@
 from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
-from time import time
-from typing import Any, Deque, Dict, List, Optional, Tuple, Type, Union
-from threading import Lock
+from typing import Any, Deque, Dict, List, Optional, Type, Union
 import asyncio
-from .state import State, Transition, DataStruct
+from .state import State, Transition
 from .line_avoidance import apply_line_avoidance
 
 __all__ = ["StateMachine"]

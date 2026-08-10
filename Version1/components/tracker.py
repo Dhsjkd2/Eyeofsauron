@@ -1,12 +1,11 @@
 import time
-import threading
 import asyncio
 import cv2
 import numpy as np
 import math
 from typing import Any
 from .geometry import compute_vector
-from .utils import get_mask, filter_contours, scan_radial_mask, filter_mask_by_area
+from .utils import get_mask, scan_radial_mask, filter_mask_by_area
 from .state import LinePoint
 from hal.camera import CameraManager
 from hal.comms_uart import UARTChannel, MessageType
@@ -22,20 +21,20 @@ class BallTracker:
         self.fallback_threshold = 10
         self.first_orange_color_bounds = ([0, 180, 100], [8, 255, 255])
         self.second_orange_color_bounds = ([0, 180, 50], [8, 255, 255])
-        self.first_blue_color_bounds = ([100, 90, 20], [160, 255, 255])  # loosened S/V floors for low-light goal detection; needs field calibration
-        self.second_blue_color_bounds = ([90, 90, 20], [160, 255, 255])  # loosened S/V floors for low-light goal detection; needs field calibration
-        self.first_yellow_color_bounds = ([10, 210, 20], [25, 255, 255])  # V floor loosened for low-light; S kept high, measured against real swatch (S=222) vs wall false-positive (S<=170)
-        self.second_yellow_color_bounds = ([10, 210, 50], [25, 255, 255])  # V floor loosened for low-light; S kept high, measured against real swatch (S=222) vs wall false-positive (S<=170)
-        self.white_color_bounds = ([0, 0, 35], [179, 65, 255])  # S<=30 was measured to cut real line detection to ~0/72 bins (median real line pixel S=45); S<=65 peaks at 29/72 on the same real frame. A pale wall can still false-trigger at this ceiling (S<=38 in one test room) - not separable from a real line by color alone; rely on min_radius/thickness/component-area filters for that case
+        self.first_blue_color_bounds = ([100, 90, 20], [160, 255, 255])  
+        self.second_blue_color_bounds = ([90, 90, 20], [160, 255, 255])  
+        self.first_yellow_color_bounds = ([10, 210, 20], [25, 255, 255])  
+        self.second_yellow_color_bounds = ([10, 210, 50], [25, 255, 255]) 
+        self.white_color_bounds = ([0, 0, 35], [179, 65, 255]) 
         self.mirror_radius = 480
-        self.line_angle_bins = 72   # 5 degree resolution
+        self.line_angle_bins = 72  
         self.line_radius_bins = 150
         self.line_min_radius = 220
-        self.line_max_radius = self.mirror_radius  # matches the mirror crop radius used below
-        self.line_max_thickness_px = 40   # rejects white regions radially thicker than a real line
+        self.line_max_radius = self.mirror_radius  
+        self.line_max_thickness_px = 40   
         self.line_min_component_area = 1200
-        self.line_angle_tolerance_bins = 1  # neighbor-bin window for the angular-continuity check
-        self.line_radius_tolerance_px = None  # disabled: a close-range line can be angularly narrow
+        self.line_angle_tolerance_bins = 1  
+        self.line_radius_tolerance_px = None 
 
         self._line_theta_raw_rad = [
             bin_idx * 2.0 * math.pi / self.line_angle_bins
@@ -55,11 +54,12 @@ class BallTracker:
         self.data_struct = robot['output_struct']
         self.camera.set_cam_callback(self.process_frame)
         self.center = self.camera.center
+
         try:
-            cv2.setNumThreads(2)  # small frames: fewer threads often wins
+            cv2.setNumThreads(2)
         except Exception:
             pass
-        self.lock = threading.Lock()  # For thread-safe data access
+
         self.data_lock = robot['data_lock']
         # Vision output values
         self.balldir= None
@@ -71,20 +71,13 @@ class BallTracker:
         self.bluedir = 0
         self.yellowdist = None
         self.bluedist = None
-        self.line_points = []  # list of (dir_deg, dist_px) this frame
+        self.line_points = []  
         self.callback_functions = [self.copy_data]
 
         # FPS
         self.frame_times = []
         self.max_frame_history = 30
         self.last_frame_time = time.time()
-
-        
-    def shift_mask(self, mask, dx, dy):
-        rows, cols = mask.shape[:2]
-        translation_matrix = np.float32([[1, 0, dx], [0, 1, dy]])
-        shifted_mask = cv2.warpAffine(mask, translation_matrix, (cols, rows), borderValue=0)
-        return shifted_mask
 
     def copy_data(self):
         """
@@ -132,7 +125,7 @@ class BallTracker:
 
             self.data_struct.ball_exists = self.sees_ball
 
-            #Line points sending (vision white-line detection, distinct from the physical line_dir/line_dist sensor)
+            #Line points sending
             remapped_points = []
             for raw_dir, dist_px in self.line_points:
                 remapped_dir = 540.0 - raw_dir if raw_dir > 180 else 180.0 - raw_dir
@@ -149,35 +142,14 @@ class BallTracker:
 
         #----------- PRE PROCESSING -----------#
         mask_size = (self.IMG_SIZE, self.IMG_SIZE)
-        
-        # cv2.circle(rgb_array, (480, 520), 50, 0, 255, -1)
-        # mask_center = (mask_size[0] // 2, mask_size[1] // 2)
         mask_center = (498, 544)
         self.center = mask_center
 
-        # mirror_mask = np.zeros(mask_size, dtype=np.uint8)
-        # cv2.circle(mirror_mask, mask_center, mask_size[0] // 3, 255, -1)
-
-        # hole_mask = np.ones(mask_size, dtype=np.uint8) * 255
-        # cv2.circle(hole_mask, mask_center, 30, 0, -1)
-
         cv2.circle(rgb_array, mask_center, radius=60, color=(0, 0, 0), thickness=-1)
-        #cv2.circle(hsv_array, mask_center, 40, 0, 255, -1)
 
-
-
-        # new_mirror_mask = np.zeros(mask_size, dtype=np.uint8)
-        # cv2.circle(new_mirror_mask, mask_center, 200, 255, -1)
-        
-        # rgb_array = cv2.bitwise_and(rgb_array, rgb_array, mask=new_mirror_mask)
-        # hsv_array = cv2.bitwise_and(hsv_array, hsv_array, mask=new_mirror_mask)
-
-        ###        
-        try:
-                
+        try:   
             new_mirror_mask = np.zeros(rgb_array.shape[:2], dtype=np.uint8)
             cv2.circle(new_mirror_mask, mask_center, self.mirror_radius, 255, -1)
-            # inverted_mask = cv2.bitwise_not(new_mirror_mask)
             inverted_mask = new_mirror_mask
             rgb_array[:] = cv2.bitwise_and(rgb_array, rgb_array, mask=inverted_mask)
             hsv_array[:] = cv2.bitwise_and(hsv_array, hsv_array, mask=inverted_mask)
@@ -198,14 +170,11 @@ class BallTracker:
         bluemask1 = get_mask(hsv_masked, *self.first_blue_color_bounds)
         bluemask2 = get_mask(hsv_masked, *self.second_blue_color_bounds)
         bluemask = cv2.bitwise_or(bluemask1, bluemask2)
-        # loosened blue thresholds pick up single-pixel noise specks; erode them away
-        # before dilating back so the solid goal blob itself is left intact
         bluemask = cv2.morphologyEx(bluemask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 
         yellowmask1 = get_mask(hsv_masked, *self.first_yellow_color_bounds)
         yellowmask2 = get_mask(hsv_masked, *self.second_yellow_color_bounds)
         yellowmask = cv2.bitwise_or(yellowmask1, yellowmask2)
-        # loosened yellow thresholds pick up single-pixel noise specks; same fix as blue
         yellowmask = cv2.morphologyEx(yellowmask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
 
         whitemask = get_mask(hsv_masked, *self.white_color_bounds)
@@ -336,9 +305,7 @@ class BallTracker:
                 info_text = f"Ball Dir: {self.balldir:.1f}"
                 self.sees_ball = True
                 cv2.putText(rgb_array, info_text, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
-                
-                #comp_text = f"X: {self.x_comp:.2f}, Y: {self.y_comp:.2f}"
-                #cv2.putText(rgb_array, comp_text, (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+
             
             else:
                 info_text = f"No ball"
@@ -361,8 +328,6 @@ class BallTracker:
 
         for callback in self.callback_functions:
             try:
-                # call any user defined callback functions
-                # by default only the callback is the copy function
                 callback()
             except Exception as e:
                 print(f"Error in callback function. Error: {e}")
@@ -396,32 +361,3 @@ class BallTracker:
         - Boolean: True (on success), False (out of range)
         """
         ...
-
-    #LOCALIZATION
-    prev_time = None
-    prev_x = None
-    prev_y = None
-    def localize(yellowdst, yellowdir, bluedst, bluedir):
-        global prev_time, prev_x, prev_y
-        y1 = 1000 - (yellowdst*(math.cos(math.radians(yellowdir)))) #FIND DISTANCE FROM GOAL TO MID
-        x1 = 500 - (yellowdst*(math.sin(math.radians(yellowdir)))) #FIND DISTANCE FROM SIDE TO MID
-        y2 = 1000 - (bluedst*(math.cos(math.radians(180 - bluedir)))) #FIND DISTANCE FROM GOAL TO MID
-        x2 = 500 - (bluedst*(math.sin(math.radians(180 - bluedir)))) #FIND DISTANCE FROM SIDE TO MID
-        x = (x1 + x2)/2
-        y = (y1 + y2)/2
-        coords = [x, y]
-        now = time.time()
-        
-        if prev_time is not None:
-            dt = now - prev_time
-            vx = (x - prev_x) / dt
-            vy = (y - prev_y) / dt
-
-        else:
-            vx = vy = 0.0  # First loop, no previous data
-
-        prev_time = now
-        prev_x = x
-        prev_y = y
-
-        return [x, y, vx, vy]

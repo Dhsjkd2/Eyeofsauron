@@ -14,7 +14,7 @@ data:
  - What states pass to each other
 """
 
-__all__ = ["Orbit_AggressiveAttack", "PassiveAttack","DirectCapture_AggressiveAttack"]
+__all__ = ["Orbit_AggressiveAttack", "PassiveAttack","DirectCapture_AggressiveAttack", "Adaptive_AggressiveAttack"]
 
 class Orbit_AggressiveAttack(State):
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
@@ -36,9 +36,8 @@ class Orbit_AggressiveAttack(State):
         self.pidtarget = 0
         self.move_pwr = 0.0
         self.movedir = 0.0
-        self.currentyaw = 0.0
         return None
-    
+
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
     def update(self, ctx, **data) -> Optional[Transition]:
         def floating(v):
@@ -70,7 +69,6 @@ class Orbit_AggressiveAttack(State):
             self.target_blue = data_struct.target_blue #Button pressed for blue
             self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
             self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
-            self.current_yaw = floating(data_struct.yaw)
 
         #Goal Movement Direction
         def goaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
@@ -81,7 +79,7 @@ class Orbit_AggressiveAttack(State):
             else:
                 goaldir = float(0.0)
             return goaldir
-        
+
         #Goal Movement Distance
         def goaldist(target_yellow, target_blue, yellowdist, bluedist, yellowgoal_found, bluegoal_found):
             if target_yellow and yellowgoal_found:
@@ -91,7 +89,7 @@ class Orbit_AggressiveAttack(State):
             else:
                 goaldist = float(0.0)
             return goaldist
-        
+
         #Constants for Orbit
         dist_const=400
         mag_const=1.6
@@ -245,7 +243,7 @@ class DirectCapture_AggressiveAttack(State):
             self.move_pwr = float(0.6)
             self.pidtarget = 0 #set pid target to goal
 
-            if 600 > goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
                 self.targetyaw = float(0.0) 
             #ball-hiding so the robot is moving backward
             else: self.targetyaw = float(180.0)
@@ -281,6 +279,159 @@ class DirectCapture_AggressiveAttack(State):
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
               f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
         
+        with data_lock:
+            data_struct.output = cam_data.UndercarriageCMD()
+            data_struct.output.running = True
+            data_struct.output.move_dir = self.movedir
+            data_struct.output.move_pwr = self.move_pwr
+            data_struct.output.x_comp = self.xcomp
+            data_struct.output.y_comp = self.ycomp
+            data_struct.output.PID_target = self.pidtarget
+            data_struct.output.desired_colour = 0xFFFFFFFF
+            data_struct.output.desired_threshold = float(-1.0)
+            data_struct.output.desired_yaw = float(self.targetyaw) % 360
+            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600 and -30 < self.current_yaw < 30
+                                                  else float(0.8))
+
+    def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
+    def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
+
+class Adaptive_AggressiveAttack(State):
+    """Orbits (curved close-in) when the ball is roughly in front, beelines straight at it (direct capture) when it's behind. Same capture-zone scoring/goal logic as the other two aggressive-attack states."""
+    def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
+        self.xcomp = 0.0
+        self.ycomp = 0.0
+        self.ball_dir = 0.0
+        self.ball_dist = 0.0
+        self.target_yellow = False
+        self.target_blue = False
+        self.bluedir = 0.0
+        self.yellowdir = 0.0
+        self.bluedist = 0.0
+        self.yellowdist = 0.0
+        self.targetyaw = 0.0
+        self.ball_front = False
+        self.ball_back = False
+        self.bluegoal_found = False
+        self.yellowgoal_found = False
+        self.pidtarget = 0
+        self.move_pwr = 0.0
+        self.movedir = 0.0
+        return None
+
+    def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
+    def update(self, ctx, **data) -> Optional[Transition]:
+        def floating(v):
+            try:
+                return float(v)
+            except Exception:
+                return 0.0
+        # validate CTX
+        if not ctx:
+            raise Warning("Global data struct not passed in")
+        if 'output_struct' not in ctx:
+            raise AttributeError("Cannot find global data struct")
+        if 'data_lock' not in ctx:
+            raise AttributeError("Cannot find global data lock")
+        # else grab the data from it
+        data_lock = ctx['data_lock']
+        data_struct = ctx['output_struct']
+
+        with data_lock:
+            self.ball_dist = floating(data_struct.ball_dist)
+            self.ball_dir = floating(data_struct.ball_dir)
+            self.yellowdir = floating(data_struct.goal_yellow.dir)
+            self.bluedir = floating(data_struct.goal_blue.dir)
+            self.yellowdist = floating(data_struct.goal_yellow.dist)
+            self.bluedist = floating(data_struct.goal_blue.dist)
+            self.ball_front = data_struct.ball_front #Ball in front dribbler
+            self.ball_back = data_struct.ball_back #Ball in back dribbler
+            self.target_yellow = data_struct.target_yellow #Button pressed for yellow
+            self.target_blue = data_struct.target_blue #Button pressed for blue
+            self.yellowgoal_found = data_struct.goal_yellow.found #yellow goal is found
+            self.bluegoal_found = data_struct.goal_blue.found #blue goal is found
+
+        #Goal Movement Direction
+        def goaldir(target_yellow, target_blue, yellowdir, bluedir, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldir = yellowdir
+            elif target_blue and bluegoal_found:
+                goaldir = bluedir
+            else:
+                goaldir = float(0.0)
+            return goaldir
+
+        #Goal Movement Distance
+        def goaldist(target_yellow, target_blue, yellowdist, bluedist, yellowgoal_found, bluegoal_found):
+            if target_yellow and yellowgoal_found:
+                goaldist = yellowdist
+            elif target_blue and bluegoal_found:
+                goaldist = bluedist
+            else:
+                goaldist = float(0.0)
+            return goaldist
+
+        #Constants for Orbit
+        dist_const=400
+        mag_const=1.6
+
+        #Ball Movement Direction (curved close-in approach, used when the ball is in front)
+        def ball_movedir(ball_dir, ball_dist):
+            ball_dist = min(abs(ball_dist), dist_const)
+            if ball_dir > 180:
+                ball_dir = -(360-ball_dir)
+            else:
+                ball_dir = ball_dir
+            magnitude = mag_const + (dist_const - ball_dist) / dist_const
+            move_dir = ball_dir * magnitude
+            return (move_dir) % 360
+
+        #---CAPTURED BALL---
+        #if the ball is in the capture zone (identical scoring logic to Orbit_AggressiveAttack / DirectCapture_AggressiveAttack)
+        if self.ball_front or self.ball_back:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.move_pwr = float(0.6)
+            self.pidtarget = 0 #set pid target to goal
+
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
+                self.targetyaw = float(0.0)
+            #ball-hiding so the robot is moving backward
+            else: self.targetyaw = float(180.0)
+
+                #Shoot the ball probably
+                # self.move_pwr = float(0.0)
+
+        #---NOT CAPTURED BALL: orbit if the ball is in front, direct-capture beeline if it's behind---
+        elif data_struct.ball_exists:
+            self.pidtarget = 1 #Set pid target to ball
+            self.move_pwr = float(0.6)
+
+            angle_from_front = self.ball_dir % 360
+            angle_from_front = min(angle_from_front, 360 - angle_from_front)
+            if angle_from_front <= 90:
+                #Ball in front: curved orbit approach (same formula as Orbit_AggressiveAttack)
+                self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
+                self.targetyaw = self.ball_dir  # capture with the front dribbler
+            else:
+                #Ball behind: beeline straight at it (same as DirectCapture_AggressiveAttack)
+                self.movedir = self.ball_dir
+                self.targetyaw = (self.ball_dir + 180) % 360  # capture with the back dribbler
+
+        else:
+            self.move_pwr = float(0.0)
+            self.movedir = 0.0
+            self.targetyaw = 0.0
+
+        print(f"[Movedir: {self.movedir}]",
+              f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
+              f"[Ball dir: {self.ball_dir}]",
+              f"[Ball dist: {self.ball_dist}]",
+              f"[target yaw: {self.targetyaw}]",
+              f"[goal dir: {goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
+              f"[goal dist: {goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
+              f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
+              f"[ball_back]" if self.ball_back else "[ball_front]" if self.ball_front else "[ball not captured]")
+
         with data_lock:
             data_struct.output = cam_data.UndercarriageCMD()
             data_struct.output.running = True
