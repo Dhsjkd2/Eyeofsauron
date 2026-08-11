@@ -106,26 +106,18 @@ class Orbit_AggressiveAttack(State):
             return (move_dir) % 360
         
         #---CAPTURED BALL---
-        #if the ball is in the capture zone
         if self.ball_front or self.ball_back:
-            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
-            self.move_pwr = float(0.6)
-            self.pidtarget = 0 #set pid target to goal
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)
+            self.pidtarget = 0
 
-            if 600 > goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found):
-                self.targetyaw = float(0.0) 
-            #ball-hiding so the robot is moving backward
-            else: self.targetyaw = float(180.0)
-                
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
+                self.targetyaw = float(0.0)
+                self.move_pwr(0.4)
 
-            #---STRIKING STATE---
-            #TODO: no solenoid/kick signal in UndercarriageCMD proto yet, and goal distance isn't tracked
-            #If the distance to the goal is small:
-                #If the ball is in front dribbler
-                    #If goal is not covered up, apply signal to solenoid to kick the ball.
-                    #If goal is covered up, apply signal to dribbler to do curve shot (spin 180 degrees)
-                #If the ball is in back dribbler:
-                    #then just do curve shot.
+            #Ball-hiding before reaching the goal. 
+            else: 
+                self.targetyaw = float(180.0)
+                self.move_pwr = float(0.6)
 
         #---NOT CAPTURED BALL---
         else:
@@ -237,19 +229,18 @@ class DirectCapture_AggressiveAttack(State):
         
 
         #---CAPTURED BALL---
-        #if the ball is in the capture zone
         if self.ball_front or self.ball_back:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
-            self.move_pwr = float(0.6)
-            self.pidtarget = 0 #set pid target to goal
+            self.pidtarget = 0
 
             if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
-                self.targetyaw = float(0.0) 
-            #ball-hiding so the robot is moving backward
-            else: self.targetyaw = float(180.0)
+                self.targetyaw = float(0.0)
+                self.move_pwr(0.4)
 
-                #Shoot the ball probably
-                # self.move_pwr = float(0.0)
+            #Ball-hiding before reaching the goal. 
+            else: 
+                self.targetyaw = float(180.0)
+                self.move_pwr = float(0.6)
 
         #---NOT CAPTURED BALL---
         elif data_struct.ball_exists:
@@ -387,33 +378,31 @@ class Adaptive_AggressiveAttack(State):
             return (move_dir) % 360
 
         #---CAPTURED BALL---
-        #if the ball is in the capture zone (identical scoring logic to Orbit_AggressiveAttack / DirectCapture_AggressiveAttack)
         if self.ball_front or self.ball_back:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
-            self.move_pwr = float(0.6)
-            self.pidtarget = 0 #set pid target to goal
+            self.pidtarget = 0
 
             if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
                 self.targetyaw = float(0.0)
-            #ball-hiding so the robot is moving backward
-            else: self.targetyaw = float(180.0)
+                self.move_pwr(0.4)
 
-                #Shoot the ball probably
-                # self.move_pwr = float(0.0)
+            #Ball-hiding before reaching the goal. 
+            else: 
+                self.targetyaw = float(180.0)
+                self.move_pwr = float(0.6)
 
         #---NOT CAPTURED BALL: orbit if the ball is in front, direct-capture beeline if it's behind---
         elif data_struct.ball_exists:
-            self.pidtarget = 1 #Set pid target to ball
-            self.move_pwr = float(0.6)
-
+            self.pidtarget = 1
             angle_from_front = self.ball_dir % 360
             angle_from_front = min(angle_from_front, 360 - angle_from_front)
+
             if angle_from_front <= 90:
-                #Ball in front: curved orbit approach (same formula as Orbit_AggressiveAttack)
+                #Ball in front: curved orbit approach
                 self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
                 self.targetyaw = self.ball_dir  # capture with the front dribbler
             else:
-                #Ball behind: beeline straight at it (same as DirectCapture_AggressiveAttack)
+                #Ball behind: beeline straight at it
                 self.movedir = self.ball_dir
                 self.targetyaw = (self.ball_dir + 180) % 360  # capture with the back dribbler
 
