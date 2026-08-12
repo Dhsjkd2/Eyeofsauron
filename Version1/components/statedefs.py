@@ -344,7 +344,9 @@ class DirectCapture_AggressiveAttack(State):
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
 
 class Adaptive_AggressiveAttack(State):
-    """Orbits (curved close-in) when the ball is roughly in front, beelines straight at it (direct capture) when it's behind. Same capture-zone scoring/goal logic as the other two aggressive-attack states."""
+    """Orbits (curved close-in) with the front dribbler when the ball is roughly in front, and
+    orbits with the back dribbler (mirrored approach) when it's roughly behind. Same capture-zone
+    scoring/goal logic as the other two aggressive-attack states."""
     def enter(self, ctx, **data) -> None: #function that initialise a state before actually running it
         self.xcomp = 0.0
         self.ycomp = 0.0
@@ -365,6 +367,7 @@ class Adaptive_AggressiveAttack(State):
         self.move_pwr = 0.0
         self.movedir = 0.0
         self.dribbler_pwr = float(0.8)
+        self.capturing_back = False  # which dribbler the not-captured orbit is currently presenting; persists across ticks for hysteresis
         return None
 
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -475,20 +478,32 @@ class Adaptive_AggressiveAttack(State):
                 else:
                     self.dribbler_pwr = float(0.8)
 
-        #---NOT CAPTURED BALL: orbit if the ball is in front, direct-capture beeline if it's behind---
+        #---NOT CAPTURED BALL: curved orbit approach, front dribbler or back dribbler depending on
         elif data_struct.ball_exists:
             self.pidtarget = 1
+            self.move_pwr = float(0.6)
+            self.dribbler_pwr = float(0.8)
+
             angle_from_front = self.ball_dir % 360
             angle_from_front = min(angle_from_front, 360 - angle_from_front)
 
-            if angle_from_front <= 90:
-                #Ball in front: curved orbit approach
-                self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
-                self.targetyaw = self.ball_dir  # capture with the front dribbler
+            CAPTURE_HYSTERESIS_DEG = 10  # needs field calibration, same as the orbit constants above
+            if self.capturing_back:
+                if angle_from_front < 90 - CAPTURE_HYSTERESIS_DEG:
+                    self.capturing_back = False
             else:
-                #Ball behind: beeline straight at it
-                self.movedir = self.ball_dir
-                self.targetyaw = (self.ball_dir + 180) % 360  # capture with the back dribbler
+                if angle_from_front > 90 + CAPTURE_HYSTERESIS_DEG:
+                    self.capturing_back = True
+
+            if not self.capturing_back:
+                #Ball in front
+                self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
+                self.targetyaw = self.ball_dir
+            else:
+                #Ball behind
+                effective_dir = (self.ball_dir + 180) % 360
+                self.movedir = (ball_movedir(effective_dir, self.ball_dist) + 180) % 360
+                self.targetyaw = effective_dir
 
         else:
             self.move_pwr = float(0.0)
