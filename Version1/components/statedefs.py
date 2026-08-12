@@ -110,12 +110,12 @@ class Orbit_AggressiveAttack(State):
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)
             self.pidtarget = 0
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600:
                 self.targetyaw = float(0.0)
-                self.move_pwr(0.4)
+                self.move_pwr = float(0.4)
 
-            #Ball-hiding before reaching the goal. 
-            else: 
+            #Ball-hiding before reaching the goal.
+            else:
                 self.targetyaw = float(180.0)
                 self.move_pwr = float(0.6)
 
@@ -233,9 +233,9 @@ class DirectCapture_AggressiveAttack(State):
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.pidtarget = 0
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600:
                 self.targetyaw = float(0.0)
-                self.move_pwr(0.4)
+                self.move_pwr = float(0.4)
 
             #Ball-hiding before reaching the goal. 
             else: 
@@ -382,9 +382,9 @@ class Adaptive_AggressiveAttack(State):
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.pidtarget = 0
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) < 600:
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600:
                 self.targetyaw = float(0.0)
-                self.move_pwr(0.4)
+                self.move_pwr=float(0.4)
 
             #Ball-hiding before reaching the goal. 
             else: 
