@@ -106,18 +106,45 @@ class Orbit_AggressiveAttack(State):
             return (move_dir) % 360
         
         #---CAPTURED BALL---
-        if self.ball_front or self.ball_back:
-            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)
+        if self.ball_back:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.pidtarget = 0
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600:
+            #Ball hiding before goal:
+            self.targetyaw = float(180.0)
+            self.move_pwr = float(0.6)
+            self.dribbler_pwr = float(0.8)
+
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1000:
                 self.targetyaw = float(0.0)
                 self.move_pwr = float(0.4)
 
-            #Ball-hiding before reaching the goal.
-            else:
-                self.targetyaw = float(180.0)
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 200:
+                    self.dribbler_pwr = float(0.0)
+                else:
+                    self.dribbler_pwr = float(0.8)
+
+
+        elif self.ball_front:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.pidtarget = 0
+
+            #Ball hiding before goal
+            self.targetaw = float(0.0)
+            self.dribbler_pwr = float(0.8)
+            self.move_pwr = float(0.6)
+
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 8000:
+                self.targetyaw = float(0.0)
                 self.move_pwr = float(0.6)
+                self.targetyaw = float(180.0)
+
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 200:
+                    self.dribbler_pwr = float(0.0)
+                else:
+                    self.dribbler_pwr = float(0.8)
 
         #---NOT CAPTURED BALL---
         else:
@@ -145,8 +172,7 @@ class Orbit_AggressiveAttack(State):
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = self.targetyaw
-            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 400
-                                                  else float(0.8))
+            data_struct.output.dribbler_speed = self.dribbler_pwr
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
@@ -172,6 +198,7 @@ class DirectCapture_AggressiveAttack(State):
         self.move_pwr = 0.0
         self.movedir = 0.0
         self.current_yaw = 0.0
+        self.dribbler_pwr = float(0.8)
         return None
     
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -229,24 +256,53 @@ class DirectCapture_AggressiveAttack(State):
         
 
         #---CAPTURED BALL---
-        if self.ball_front or self.ball_back:
+        if self.ball_back:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.pidtarget = 0
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600:
+            #Ball hiding before goal:
+            self.targetyaw = float(180.0)
+            self.move_pwr = float(0.6)
+            self.dribbler_pwr = float(0.8)
+
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1000:
                 self.targetyaw = float(0.0)
                 self.move_pwr = float(0.4)
 
-            #Ball-hiding before reaching the goal. 
-            else: 
-                self.targetyaw = float(180.0)
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 200:
+                    self.dribbler_pwr = float(0.0)
+                else:
+                    self.dribbler_pwr = float(0.8)
+
+
+        elif self.ball_front:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.pidtarget = 0
+
+            #Ball hiding before goal
+            self.targetaw = float(0.0)
+            self.dribbler_pwr = float(0.8)
+            self.move_pwr = float(0.6)
+
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 8000:
+                self.targetyaw = float(0.0)
                 self.move_pwr = float(0.6)
+                self.targetyaw = float(180.0)
+
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 200:
+                    self.dribbler_pwr = float(0.0)
+                else:
+                    self.dribbler_pwr = float(0.8)
+            
 
         #---NOT CAPTURED BALL---
         elif data_struct.ball_exists:
             self.pidtarget = 1 #Set pid target to ball
             self.move_pwr = float(0.6)
             self.movedir = self.ball_dir
+            self.dribbler_pwr = float(0.8)
 
             angle_from_front = self.ball_dir % 360
             angle_from_front = min(angle_from_front, 360 - angle_from_front)
@@ -259,6 +315,7 @@ class DirectCapture_AggressiveAttack(State):
             self.move_pwr = float(0.0)
             self.movedir = 0.0
             self.targetyaw = 0.0
+            self.dribbler_pwr = float(0.8)
 
         print(f"[Movedir: {self.movedir}]",
               f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
@@ -281,8 +338,7 @@ class DirectCapture_AggressiveAttack(State):
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = float(self.targetyaw) % 360
-            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600 and -30 < self.current_yaw < 30
-                                                  else float(0.8))
+            data_struct.output.dribbler_speed = self.dribbler_pwr
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
@@ -308,6 +364,7 @@ class Adaptive_AggressiveAttack(State):
         self.pidtarget = 0
         self.move_pwr = 0.0
         self.movedir = 0.0
+        self.dribbler_pwr = float(0.8)
         return None
 
     def exit(self, ctx) -> None: return None #function that checks if you are allowed to exit a state
@@ -378,18 +435,45 @@ class Adaptive_AggressiveAttack(State):
             return (move_dir) % 360
 
         #---CAPTURED BALL---
-        if self.ball_front or self.ball_back:
+        if self.ball_back:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.pidtarget = 0
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600:
-                self.targetyaw = float(0.0)
-                self.move_pwr=float(0.4)
+            #Ball hiding before goal:
+            self.targetyaw = float(180.0)
+            self.move_pwr = float(0.6)
+            self.dribbler_pwr = float(0.8)
 
-            #Ball-hiding before reaching the goal. 
-            else: 
-                self.targetyaw = float(180.0)
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1000:
+                self.targetyaw = float(0.0)
+                self.move_pwr = float(0.4)
+
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 200:
+                    self.dribbler_pwr = float(0.0)
+                else:
+                    self.dribbler_pwr = float(0.8)
+
+
+        elif self.ball_front:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.pidtarget = 0
+
+            #Ball hiding before goal
+            self.targetaw = float(0.0)
+            self.dribbler_pwr = float(0.8)
+            self.move_pwr = float(0.6)
+
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 8000:
+                self.targetyaw = float(0.0)
                 self.move_pwr = float(0.6)
+                self.targetyaw = float(180.0)
+
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 200:
+                    self.dribbler_pwr = float(0.0)
+                else:
+                    self.dribbler_pwr = float(0.8)
 
         #---NOT CAPTURED BALL: orbit if the ball is in front, direct-capture beeline if it's behind---
         elif data_struct.ball_exists:
@@ -432,8 +516,7 @@ class Adaptive_AggressiveAttack(State):
             data_struct.output.desired_colour = 0xFFFFFFFF
             data_struct.output.desired_threshold = float(-1.0)
             data_struct.output.desired_yaw = float(self.targetyaw) % 360
-            data_struct.output.dribbler_speed = (float(0.0) if 0 < goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 600
-                                                  else float(0.8))
+            data_struct.output.dribbler_speed = self.dribbler_pwr
 
     def on_event(self, ctx, event: str, **data) -> Optional[Transition]: return None
     def guard(self, ctx, target: type[State], **data) -> bool: return True #checks if you are allowed to exit a state
