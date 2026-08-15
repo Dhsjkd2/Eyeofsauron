@@ -29,7 +29,7 @@ class BallTracker:
         self.mirror_radius = 480
         self.line_angle_bins = 72  
         self.line_radius_bins = 150
-        self.line_min_radius = 220
+        self.line_min_radius = 186
         self.line_max_radius = self.mirror_radius  
         self.line_max_thickness_px = 40   
         self.line_min_component_area = 1200

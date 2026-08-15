@@ -5,6 +5,7 @@ from typing import Any, Deque, Dict, List, Optional, Type, Union
 import asyncio
 from .state import State, Transition
 from .line_avoidance import apply_line_avoidance
+from .localisation import update_localisation
 
 __all__ = ["StateMachine"]
 
@@ -57,6 +58,7 @@ class StateMachine:
         trans = self._state.update(self.ctx, **data)
         if isinstance(trans, Transition):
             self._transition(trans)
+        update_localisation(self.output, self.data_lock)
         self._apply_line_avoidance()
     
     def last_state(self, x: int = 0) -> List[str]:
