@@ -132,7 +132,7 @@ class Orbit_AggressiveAttack(State):
             self.pidtarget = 0
 
             #Ball hiding before goal
-            self.targetaw = float(0.0)
+            self.targetyaw = float(0.0)
             self.dribbler_pwr = float(0.8)
             self.move_pwr = float(0.6)
 
@@ -285,7 +285,7 @@ class DirectCapture_AggressiveAttack(State):
             self.pidtarget = 0
 
             #Ball hiding before goal
-            self.targetaw = float(0.0)
+            self.targetyaw = float(0.0)
             self.dribbler_pwr = float(0.8)
             self.move_pwr = float(0.6)
 
@@ -442,30 +442,45 @@ class Adaptive_AggressiveAttack(State):
             return (move_dir) % 360
 
         #---CAPTURED BALL---
-        if self.ball_back:
+        #ball in front
+        if self.ball_front:
             self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
             self.pidtarget = 0
+
+            #Ball hiding before goal:
+            self.targetyaw = 180.0
+            self.move_pwr = 0.6
+            self.dribbler_pwr = 0.8
+
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 800:
+                self.targetyaw = 0.0
+                self.move_pwr = 0.4
+
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1000:
+                    self.dribbler_pwr = 0.0
+                else:
+                    self.dribbler_pwr = 0.8
+
+         #ball in back
+        elif self.ball_back:
+            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
+            self.pidtarget = 0
+
+            #Ball hiding before goal
             self.targetyaw = 0.0
-            self.move_pwr = 0.6
-            self.dribbler_pwr = 0.8
-
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 300:
-                self.dribbler_pwr = 0.0
-            else:
-                self.dribbler_pwr = 0.8
-
-
-        elif self.ball_front:
-            self.movedir = goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found) #move directly forward in direction of goal
-            self.pidtarget = 0
-            self.targetaw = 180.0
             self.dribbler_pwr = 0.8
             self.move_pwr = 0.6
 
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 300:
-                self.dribbler_pwr = 0.0
-            else:
-                self.dribbler_pwr = 0.8
+            #If close to the goal, switch back to front attack
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1000:
+                self.targetyaw = 180.0
+                self.move_pwr = 0.6
+
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 300:
+                    self.dribbler_pwr = 0.0
+                else:
+                    self.dribbler_pwr = 0.8
 
         #---NOT CAPTURED BALL: curved orbit approach, front dribbler or back dribbler depending on
         elif data_struct.ball_exists:
@@ -500,12 +515,8 @@ class Adaptive_AggressiveAttack(State):
             self.targetyaw = 0.0
             self.dribbler_pwr = 0.8
 
-        print(f"[Movedir: {self.movedir}]",
-              f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
-              f"[Ball dir: {self.ball_dir}]",
-              f"[Ball dist: {self.ball_dist}]",
+        print(f"[Ball Exists]" if data_struct.ball_exists else "[Ball Does Not Exist]",
               f"[target yaw: {self.targetyaw}]",
-              f"[move power: {self.move_pwr}]",
               f"[goal dir: {goaldir(self.target_yellow, self.target_blue, self.yellowdir, self.bluedir, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[goal dist: {goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found)}]",
               f"[target yellow]" if self.target_yellow else "[target blue]" if self.target_blue else "[not targeting any goal]",
