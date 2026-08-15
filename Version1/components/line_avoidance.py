@@ -1,7 +1,7 @@
 import math
 
-LINE_SAFE_DIST_PX = 245.0
-LINE_STOP_DIST_PX = 220.0
+LINE_SAFE_DIST_PX = 275.0
+LINE_STOP_DIST_PX = 240.0
 
 __all__ = ["apply_line_avoidance"]
 

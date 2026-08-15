@@ -69,7 +69,7 @@ try:
     from components.tracker import BallTracker
     robot_vision_system['omni_cam'] = BallTracker(robot=robot_components)
 except Exception as e:
-    print(f"Failed to initialise BallTracker. Error: {e}")
+    print(f"Failed to initialise BallTracker. Err   or: {e}")
 
 async def main():
     try:
