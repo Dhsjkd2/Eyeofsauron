@@ -453,11 +453,11 @@ class Adaptive_AggressiveAttack(State):
             self.dribbler_pwr = 0.8
 
             #If close to the goal, switch back to front attack
-            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 800:
+            if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1200:
                 self.targetyaw = 0.0
                 self.move_pwr = 0.4
 
-                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 1000:
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 290:
                     self.dribbler_pwr = 0.0
                 else:
                     self.dribbler_pwr = 0.8
@@ -477,7 +477,7 @@ class Adaptive_AggressiveAttack(State):
                 self.targetyaw = 180.0
                 self.move_pwr = 0.6
 
-                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 300:
+                if goaldist(self.target_yellow, self.target_blue, self.yellowdist, self.bluedist, self.yellowgoal_found, self.bluegoal_found) < 290:
                     self.dribbler_pwr = 0.0
                 else:
                     self.dribbler_pwr = 0.8
@@ -487,31 +487,17 @@ class Adaptive_AggressiveAttack(State):
             self.pidtarget = 1
             self.move_pwr = 0.6
             self.dribbler_pwr = 0.8
-
-            angle_from_front = self.ball_dir % 360
-            angle_from_front = min(angle_from_front, 360 - angle_from_front)
-
-            CAPTURE_HYSTERESIS_DEG = 5  # needs field calibration, same as the orbit constants above
-            if self.capturing_back:
-                if angle_from_front < 90 - CAPTURE_HYSTERESIS_DEG:
-                    self.capturing_back = False
-            else:
-                if angle_from_front > 90 + CAPTURE_HYSTERESIS_DEG:
-                    self.capturing_back = True
-
-            if not self.capturing_back:
-                #Ball in front
-                self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
-                self.targetyaw = self.ball_dir
-            else:
-                #Ball behind
-                effective_dir = (self.ball_dir + 180) % 360
-                self.movedir = (ball_movedir(effective_dir, self.ball_dist) + 180) % 360
-                self.targetyaw = effective_dir
-
+            self.movedir = ball_movedir(self.ball_dir, self.ball_dist)
+            self.targetyaw = 0.0
+            
         elif not data_struct.ball_exists and not (self.ball_front or self.ball_back):
             self.move_pwr = 0.6
             self.movedir = 180.0
+            self.targetyaw = 0.0
+            self.dribbler_pwr = 0.8
+        elif not (self.yellowgoal_found or self.bluegoal_found) and (self.ball_back or self.ball_front):
+            self.move_pwr = 0.6
+            self.movedir = 0.0
             self.targetyaw = 0.0
             self.dribbler_pwr = 0.8
 

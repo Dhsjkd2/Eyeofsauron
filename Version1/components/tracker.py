@@ -25,13 +25,13 @@ class BallTracker:
         self.second_blue_color_bounds = ([68, 90, 25], [160, 255, 255])
         self.first_yellow_color_bounds = ([10, 190, 15], [40, 255, 255])
         self.second_yellow_color_bounds = ([10, 190, 50], [40, 255, 255])
-        self.white_color_bounds = ([0, 50, 30], [48, 160, 255])
+        self.white_color_bounds = ([0, 50, 110], [48, 160, 255])
         self.mirror_radius = 480
         self.line_angle_bins = 72  
         self.line_radius_bins = 150
         self.line_min_radius = 186
         self.line_max_radius = self.mirror_radius  
-        self.line_max_thickness_px = 40   
+        self.line_max_thickness_px = 40     
         self.line_min_component_area = 1200
         self.line_angle_tolerance_bins = 1  
         self.line_radius_tolerance_px = None 
